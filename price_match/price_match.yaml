@@ -1,0 +1,41 @@
+# Should I match the rival's 10% price cut?  Monthly profit, 2x2 price game.
+_forge_version: "5.1.0"
+
+inputs:
+  old_price: 20
+  new_price: 18          # old price less the rival's 10% cut
+  unit_cost: 12          # same for both shops
+  base_units: 1000       # units each shop sells at equal prices
+  share_lost: 0.28       # share of the dearer shop's customers who move to the cheaper one (most likely value)
+
+margins:
+  at_old: {formula: "=inputs.old_price - inputs.unit_cost", value: 8}
+  at_new: {formula: "=inputs.new_price - inputs.unit_cost", value: 6}
+
+# Profit per month. "hold" = stay at the old price, "match" = go to the new price.
+# Rival is already at the new price (its cut has happened); the (hold, rival at old) cells show what the world looked like
+# before, and what happens if both go back or I cut alone.
+payoffs:
+  # rival at NEW price
+  me_hold_rival_cut: {formula: "=inputs.base_units * (1 - inputs.share_lost) * margins.at_old", value: 5760}
+  me_match_rival_cut: {formula: "=inputs.base_units * margins.at_new", value: 6000}
+  rival_when_i_hold: {formula: "=inputs.base_units * (1 + inputs.share_lost) * margins.at_new", value: 7680}
+  rival_when_i_match: {formula: "=inputs.base_units * margins.at_new", value: 6000}
+  # rival at OLD price (rival retreats, or counterfactual)
+  me_hold_rival_old: {formula: "=inputs.base_units * margins.at_old", value: 8000}
+  me_cut_rival_old: {formula: "=inputs.base_units * (1 + inputs.share_lost) * margins.at_new", value: 7680}
+  rival_old_when_i_cut: {formula: "=inputs.base_units * (1 - inputs.share_lost) * margins.at_old", value: 5760}
+
+decision:
+  gain_from_matching: {formula: "=payoffs.me_match_rival_cut - payoffs.me_hold_rival_cut", value: 240}
+  match_is_best_reply: {formula: "=IF(decision.gain_from_matching > 0, 1, 0)", value: 1}
+  # share_lost above which matching beats holding, with rival at the new price: 1 - m_new/m_old
+  break_even_share_vs_cut: {formula: "=1 - margins.at_new / margins.at_old", value: 0.25}
+  # share_lost above which cutting alone beats holding, with rival at the old price: m_old/m_new - 1
+  break_even_share_vs_hold: {formula: "=margins.at_old / margins.at_new - 1", value: 0.333333333333333}
+  # rival's cost of my matching: profit it gives up versus my holding
+  rival_loss_if_i_match: {formula: "=payoffs.rival_when_i_hold - payoffs.rival_when_i_match", value: 1680}
+  # rival's gain from its cut if I hold, versus staying at the old price
+  rival_gain_from_cut_if_i_hold: {formula: "=payoffs.rival_when_i_hold - payoffs.me_hold_rival_old", value: -320}
+  # rival's result from the cut if I match, versus the old 8,000
+  rival_gain_from_cut_if_i_match: {formula: "=payoffs.rival_when_i_match - payoffs.me_hold_rival_old", value: -2000}
