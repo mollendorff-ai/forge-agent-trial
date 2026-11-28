@@ -1,0 +1,43 @@
+# Prepay a 4.79% fixed Canadian mortgage, or invest the same $300/month in a TFSA index fund?
+# Both options are valued as dollars of extra wealth after 10 years (120 monthly deposits at month end).
+#  - Prepay: each $300 cuts the balance, so it earns the mortgage's effective rate (a guaranteed return).
+#  - Invest: grows at the fund's average annual return; TFSA means no tax on growth or withdrawals.
+_forge_version: "5.1.0"
+
+monte_carlo:
+  iterations: 20000
+  sampling: latin_hypercube
+  seed: 42
+  outputs:
+    - variable: result.advantage_of_investing
+      percentiles: [5, 10, 25, 50, 75, 90, 95]
+      thresholds: ["> 0", "> 5000", "< -5000"]
+
+assumptions:
+  monthly_amount: 300
+  years: 10
+  mortgage_rate_nominal: 0.0479      # compounded semi-annually (Canadian fixed mortgage)
+  compounding_per_year: 2
+  # 10-year average annual fund return: mean 6%, std dev 5 percentage points ("5 points either way")
+  fund_return:
+    formula: "=MC.Normal(0.06, 0.05)"
+
+mortgage:
+  effective_annual:
+    formula: "=(1 + assumptions.mortgage_rate_nominal / assumptions.compounding_per_year) ^ assumptions.compounding_per_year - 1"
+  monthly_rate:
+    formula: "=(1 + mortgage.effective_annual) ^ (1 / 12) - 1"
+  prepay_value:
+    formula: "=FV(mortgage.monthly_rate, assumptions.years * 12, -assumptions.monthly_amount, 0, 0)"
+
+fund:
+  monthly_rate:
+    formula: "=(1 + assumptions.fund_return) ^ (1 / 12) - 1"
+  invest_value:
+    formula: "=FV(fund.monthly_rate, assumptions.years * 12, -assumptions.monthly_amount, 0, 0)"
+
+result:
+  advantage_of_investing:
+    formula: "=fund.invest_value - mortgage.prepay_value"
+  breakeven_fund_return:
+    formula: "=mortgage.effective_annual"
