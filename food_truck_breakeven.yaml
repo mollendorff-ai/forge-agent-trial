@@ -1,0 +1,28 @@
+# Food truck season: break-even meals per day on the days you are out.
+# NOT YET CALCULATED: run `forge calculate food_truck_breakeven.yaml`
+# or open it in Forge Studio (https://forge.mollendorff.ai/).
+_forge_version: "5.1.0"
+
+inputs:
+  weeks: 26
+  days_per_week: 5
+  price: 14
+  ingredients_per_meal: 4.90
+  card_fee_rate: 0.026
+  cost_per_day_out: 250
+  fixed_season_costs: 26000
+  lost_days_likely: 18
+  lost_days_best: 8
+  lost_days_worst: 40
+
+season:
+  planned_days: {formula: "=inputs.weeks * inputs.days_per_week"}
+  margin_per_meal: {formula: "=inputs.price * (1 - inputs.card_fee_rate) - inputs.ingredients_per_meal"}
+  days_out_likely: {formula: "=season.planned_days - inputs.lost_days_likely"}
+  days_out_best: {formula: "=season.planned_days - inputs.lost_days_best"}
+  days_out_worst: {formula: "=season.planned_days - inputs.lost_days_worst"}
+
+breakeven:
+  meals_per_day_likely: {formula: "=(inputs.fixed_season_costs + inputs.cost_per_day_out * season.days_out_likely) / (season.days_out_likely * season.margin_per_meal)"}
+  meals_per_day_best: {formula: "=(inputs.fixed_season_costs + inputs.cost_per_day_out * season.days_out_best) / (season.days_out_best * season.margin_per_meal)"}
+  meals_per_day_worst: {formula: "=(inputs.fixed_season_costs + inputs.cost_per_day_out * season.days_out_worst) / (season.days_out_worst * season.margin_per_meal)"}
