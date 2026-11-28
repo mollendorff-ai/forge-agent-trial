@@ -1,0 +1,24 @@
+_forge_version: "5.1.0"
+
+inputs:
+  claim: 120000
+  settle_offer: 40000
+  p_win: 0.6
+  legal_before_trial: 15000
+  p_better_offer: 0.4
+  better_offer: 50000
+  trial_cost: 20000
+  loss_costs_paid: 10000
+
+trial:
+  ev_if_trial: {formula: "=inputs.p_win * inputs.claim - (1 - inputs.p_win) * inputs.loss_costs_paid - inputs.trial_cost"}
+
+refuse:
+  ev_before_legal_spend: {formula: "=inputs.p_better_offer * inputs.better_offer + (1 - inputs.p_better_offer) * trial.ev_if_trial"}
+  ev_net: {formula: "=refuse.ev_before_legal_spend - inputs.legal_before_trial"}
+  advantage_over_settling: {formula: "=refuse.ev_net - inputs.settle_offer"}
+
+breakeven:
+  # refusing equals settling when
+  # p*(1-q)*(claim+loss_costs) = settle + legal - q*offer + (1-q)*(trial_cost+loss_costs)
+  p_win: {formula: "=(inputs.settle_offer + inputs.legal_before_trial - inputs.p_better_offer * inputs.better_offer + (1 - inputs.p_better_offer) * (inputs.trial_cost + inputs.loss_costs_paid)) / ((1 - inputs.p_better_offer) * (inputs.claim + inputs.loss_costs_paid))"}
