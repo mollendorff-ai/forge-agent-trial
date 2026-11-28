@@ -1,1 +1,3 @@
-# forge-agent-trial
+# Notes
+
+A scratch repository.
