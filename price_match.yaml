@@ -1,0 +1,32 @@
+# Should I match a rival's 10% price cut?  (monthly profit, one shop vs one rival)
+# NOT YET CALCULATED: run `forge calculate price_match.yaml`, then `forge validate price_match.yaml`.
+_forge_version: "5.1.0"
+
+inputs:
+  units: 1000          # units each of us sells per month today
+  price: 20
+  cut_pct: 0.10
+  unit_cost: 12
+  share_lost: 0.28     # share of my customers who leave if I hold (guess 10%-50%, most likely 28%)
+
+prices:
+  old_price: {formula: "=inputs.price"}
+  new_price: {formula: "=inputs.price * (1 - inputs.cut_pct)"}
+  old_margin: {formula: "=prices.old_price - inputs.unit_cost"}
+  new_margin: {formula: "=prices.new_price - inputs.unit_cost"}
+
+# My monthly profit in each case (rival has already cut to new_price)
+me:
+  both_hold_before: {formula: "=inputs.units * prices.old_margin"}
+  match: {formula: "=inputs.units * prices.new_margin"}
+  hold: {formula: "=inputs.units * (1 - inputs.share_lost) * prices.old_margin"}
+  match_minus_hold: {formula: "=me.match - me.hold"}
+
+# Counterfactual: what if I cut and the rival held (symmetry assumption)
+mirror:
+  i_cut_they_hold: {formula: "=inputs.units * (1 + inputs.share_lost) * prices.new_margin"}
+
+# Thresholds
+thresholds:
+  my_breakeven_share: {formula: "=1 - prices.new_margin / prices.old_margin"}
+  rival_breakeven_share: {formula: "=prices.old_margin / prices.new_margin - 1"}
