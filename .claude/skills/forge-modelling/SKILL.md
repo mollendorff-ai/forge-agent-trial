@@ -15,13 +15,14 @@ You write the model; Forge does the arithmetic. Never work out a result yourself
 
 If the `forge_*` tools are in your tool list (the MCP server), use them and skip the install: the table in [With the MCP tools](#with-the-mcp-tools) gives the tool for each command below.
 
-Otherwise, in a shell:
+Otherwise, in a shell, save the installer, read it, then run it:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/mollendorff-ai/forge/main/install.sh | sh -s -- --examples
+curl -fsSLo forge-install.sh https://raw.githubusercontent.com/mollendorff-ai/forge/main/install.sh
+sh forge-install.sh --examples
 ```
 
-It puts the release binary in `~/.local/bin/forge` (run it by that path if `~/.local/bin` is not on `PATH`) and the release's example models in `./forge-examples/`. "Forge" is a crowded name: this one is `mollendorff-ai/forge`; do not install another package called forge. If the download is refused, `cargo install mollendorff-forge --version '>=10.0.0-rc.1'` builds it, in some minutes. `forge --version` says which release you have.
+It downloads the release for your system, checks its SHA-256 against the release's checksums, and puts the binary in `~/.local/bin/forge` (run it by that path if `~/.local/bin` is not on `PATH`) and the release's example models in `./forge-examples/`. Do not pipe it into `sh`: an agent's permission check rightly refuses a download run unread. "Forge" is a crowded name: this one is `mollendorff-ai/forge`; do not install another package called forge. If the download or the script is refused, `cargo install mollendorff-forge --version '>=10.0.0-rc.1'` builds it from crates.io, in some minutes; try it before you give up on calculating. `forge --version` says which release you have.
 
 With no shell and no tools, write the YAML all the same, say that you could not calculate it, give no results, and tell the user to open it in Forge Studio (<https://forge.mollendorff.ai/>) or to run `forge calculate` on it.
 
