@@ -1,0 +1,15 @@
+# Same decision as scalars, so the win probability can be varied.
+_forge_version: "5.1.0"
+
+case:
+  p_win: 0.6
+  p_offer: 0.4
+  settle_now: 40000
+  later_offer: 50000
+  award: 120000
+  legal_before_trial: 15000
+  trial_cost: 20000
+  their_costs: 10000
+  trial_net: {formula: "=case.p_win * case.award - case.trial_cost - (1 - case.p_win) * case.their_costs", value: 48000}
+  refuse_value: {formula: "=-case.legal_before_trial + case.p_offer * case.later_offer + (1 - case.p_offer) * case.trial_net", value: 33800}
+  refuse_minus_settle: {formula: "=case.refuse_value - case.settle_now", value: -6200}

@@ -1,0 +1,38 @@
+# Settle for $40,000 now, or refuse and go on towards trial.
+# Values are net dollars. The $15,000 of legal work is a cost on "refuse".
+# Trial leaves: win = 120,000 - 20,000 trial cost = 100,000
+#               lose = -20,000 trial cost - 10,000 their costs = -30,000
+_forge_version: "5.1.0"
+
+decision_tree:
+  name: "Settle or refuse"
+  root:
+    type: decision
+    name: "Take the $40,000?"
+    branches:
+      settle:
+        value: 40000
+      refuse:
+        cost: 15000
+        next: second_offer
+  nodes:
+    second_offer:
+      type: chance
+      name: "Do they come back with $50,000?"
+      branches:
+        offer_50k:
+          probability: 0.40
+          value: 50000
+        no_offer:
+          probability: 0.60
+          next: trial
+    trial:
+      type: chance
+      name: "Trial outcome"
+      branches:
+        win:
+          probability: 0.60
+          value: 100000
+        lose:
+          probability: 0.40
+          value: -30000
