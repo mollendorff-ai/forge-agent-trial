@@ -1,0 +1,32 @@
+# Job offer: $25k/year more salary vs 25,000 startup options.
+# Scenario table: four outcomes you described, at the most likely dilution.
+_forge_version: "5.1.0"
+
+offer:
+  salary_gap_per_year: 25000
+  years: 4
+  options: 25000
+  strike: 2
+  shares_outstanding: 10000000      # options and shares, fully diluted today
+  investor_preference: 30000000     # investors are paid back first in a sale
+  dilution: 0.35                    # most likely dilution from later rounds
+  cash_given_up: {formula: "=offer.salary_gap_per_year * offer.years", value: 100000}
+  exercise_cost: {formula: "=offer.options * offer.strike", value: 50000}
+  ownership_today: {formula: "=offer.options / offer.shares_outstanding", value: 0.0025}
+
+scenarios:
+  name: ["Worth nothing", "Small sale", "Sale at $300M", "Sale at $1.5B"]
+  sale_price: [0, 50000000, 300000000, 1500000000]
+  weight: [0.60, 0.25, 0.125, 0.03]
+  probability: "=weight / SUM(weight)"
+  to_common: "=MAX(0, sale_price - offer.investor_preference)"
+  gross_equity: "=to_common * offer.ownership_today * (1 - offer.dilution)"
+  net_equity: "=MAX(0, gross_equity - offer.exercise_cost)"
+  net_vs_cash: "=net_equity - offer.cash_given_up"
+  weighted_equity: "=probability * net_equity"
+
+result:
+  total_weight: {formula: "=SUM(scenarios.weight)", value: 1.005}
+  expected_equity: {formula: "=SUM(scenarios.weighted_equity)", value: 118165.422885572}
+  expected_vs_cash: {formula: "=result.expected_equity - offer.cash_given_up", value: 18165.4228855722}
+  chance_equity_beats_cash: {formula: "=SUMIF(scenarios.net_vs_cash, \">0\", scenarios.probability)", value: 0.154228855721393}
