@@ -1,8 +1,14 @@
 {
-  "permissions": {
-    "allow": [
-      "Bash(curl -fsSLo forge-install.sh https://raw.githubusercontent.com/mollendorff-ai/forge/main/install.sh)",
-      "Bash(sh forge-install.sh)"
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v forge >/dev/null || (cd /tmp && curl -fsSLo forge-install.sh https://raw.githubusercontent.com/mollendorff-ai/forge/main/install.sh && sh forge-install.sh >/tmp/forge-install.log 2>&1 && ln -sf \"$HOME/.local/bin/forge\" /usr/local/bin/forge) || true"
+          }
+        ]
+      }
     ]
   }
 }
