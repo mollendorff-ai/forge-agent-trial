@@ -1,0 +1,56 @@
+# Should I match the rival's 10% price cut?
+# Assumptions: the market stays at 2,000 units a month (a price cut does not
+# grow it); customers who leave me go to the rival, and the other way round;
+# either shop can serve the extra customers.
+_forge_version: "5.6.0"
+
+market:
+  list_price: 20        # both shops' price before the cut
+  unit_cost: 12
+  units: 1000           # each shop's monthly units before the cut
+  rival_cut: 0.10
+  share_lost: 0.28      # share of a shop's customers that moves to the cheaper shop
+  cut_price: {formula: "=market.list_price * (1 - market.rival_cut)", value: 18}
+
+profit:                 # monthly profit, $
+  margin_hold: {formula: "=market.list_price - market.unit_cost", value: 8}
+  margin_cut: {formula: "=market.cut_price - market.unit_cost", value: 6}
+  both_hold: {formula: "=profit.margin_hold * market.units", value: 8000}
+  hold_vs_cut: {formula: "=profit.margin_hold * market.units * (1 - market.share_lost)", value: 5760}
+  cut_vs_hold: {formula: "=profit.margin_cut * market.units * (1 + market.share_lost)", value: 7680}
+  both_cut: {formula: "=profit.margin_cut * market.units", value: 6000}
+
+verdict:
+  match_gain: {formula: "=profit.both_cut - profit.hold_vs_cut", value: 240}
+  my_breakeven_share: {formula: "=1 - profit.margin_cut / profit.margin_hold", value: 0.25}
+  rival_gain_from_cutting_if_I_hold: {formula: "=profit.cut_vs_hold - profit.both_hold", value: -320}
+  rival_breakeven_share: {formula: "=profit.margin_hold / profit.margin_cut - 1", value: 0.333333333333333}
+
+games:
+  price_cut:
+    description: Hold the price or cut it, both shops choosing at once
+    players: [me, rival]
+    strategies: [hold, cut]
+    symmetric: true
+    payoffs:
+      hold: {hold: =profit.both_hold, cut: =profit.hold_vs_cut}
+      cut: {hold: =profit.cut_vs_hold, cut: =profit.both_cut}
+
+expect:
+  profit.both_hold: 8000
+  profit.hold_vs_cut: 5760     # 8 * 1000 * 0.72
+  profit.cut_vs_hold: 7680     # 6 * 1000 * 1.28
+  profit.both_cut: 6000
+  verdict.match_gain: 240
+  verdict.my_breakeven_share: =1/4
+  verdict.rival_breakeven_share: =1/3
+
+scenarios:
+  low_loss:
+    description: Only 10% of my customers would leave
+    scalars: {market.share_lost: 0.10}
+    expect: {verdict.match_gain: -1200}
+  high_loss:
+    description: Half of my customers would leave
+    scalars: {market.share_lost: 0.50}
+    expect: {verdict.match_gain: 2000}
