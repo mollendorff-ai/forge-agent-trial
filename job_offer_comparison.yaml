@@ -1,0 +1,50 @@
+_forge_version: "5.1.0"
+
+# Job offer comparison: higher salary vs. startup with options.
+# Salary gap is 25,000 above baseline vs 25,000 below baseline = 50,000 per year.
+# Assumptions (simplifications, all editable):
+#  - the 30M investor money comes off the top first, everything else goes to
+#    common/options holders pro rata (no later-round preferences modelled)
+#  - dilution from later rounds scales everyone's share by (1 - dilution)
+#  - exercise only if in the money; no tax, no discounting, no time value
+#  - exit price is paid in full at exit; options vest fully over 4 years
+deal:
+  options: 25000
+  strike: 2.00
+  fully_diluted_shares: 10000000
+  investor_pref: 30000000
+  years: 4
+  salary_gap_per_year: 50000
+  salary_gap_total: {formula: "=deal.salary_gap_per_year * deal.years", value: 200000}
+  dilution_low: 0.20
+  dilution_mid: 0.35
+  dilution_high: 0.50
+  ownership_pct: {formula: "=deal.options / deal.fully_diluted_shares", value: 0.0025}
+
+# Your own probabilities
+exits:
+  name: ["Worthless", "Sold 50M", "Sold 300M", "Sold 1.5B"]
+  exit_value: [0, 50000000, 300000000, 1500000000]
+  prob: [0.60, 0.25, 0.12, 0.03]
+  common_pool: "=MAX(0, exit_value - deal.investor_pref)"
+  share_value_pre_dilution: "=common_pool / deal.fully_diluted_shares"
+  gain_20: "=MAX(0, share_value_pre_dilution * (1 - deal.dilution_low) - deal.strike) * deal.options"
+  gain_35: "=MAX(0, share_value_pre_dilution * (1 - deal.dilution_mid) - deal.strike) * deal.options"
+  gain_50: "=MAX(0, share_value_pre_dilution * (1 - deal.dilution_high) - deal.strike) * deal.options"
+  ev_20: "=prob * gain_20"
+  ev_35: "=prob * gain_35"
+  ev_50: "=prob * gain_50"
+
+result:
+  prob_check: {formula: "=SUM(exits.prob)", value: 1}
+  expected_option_value_20: {formula: "=SUM(exits.ev_20)", value: 145500}
+  expected_option_value_35: {formula: "=SUM(exits.ev_35)", value: 116812.5}
+  expected_option_value_50: {formula: "=SUM(exits.ev_50)", value: 88125}
+  startup_net_vs_salary_job_35: {formula: "=result.expected_option_value_35 - deal.salary_gap_total", value: -83187.5}
+  startup_net_vs_salary_job_20: {formula: "=result.expected_option_value_20 - deal.salary_gap_total", value: -54500}
+  startup_net_vs_salary_job_50: {formula: "=result.expected_option_value_50 - deal.salary_gap_total", value: -111875}
+  # The recruiter's story: certain 300M sale at 35% dilution
+  recruiter_case_gain: {formula: "=MAX(0, (300000000 - deal.investor_pref) / deal.fully_diluted_shares * (1 - deal.dilution_mid) - deal.strike) * deal.options", value: 388750}
+  recruiter_net_vs_salary_job: {formula: "=result.recruiter_case_gain - deal.salary_gap_total", value: 188750}
+  # Probability of any payout at all
+  prob_any_payout: {formula: "=exits.prob[2] + exits.prob[3]", value: 0.15}
