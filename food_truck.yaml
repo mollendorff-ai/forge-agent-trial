@@ -1,0 +1,41 @@
+_forge_version: "5.1.0"
+
+monte_carlo:
+  iterations: 20000
+  sampling: latin_hypercube
+  seed: 42
+  outputs:
+    - variable: season.profit
+      percentiles: [10, 50, 90]
+      threshold: "> 0"
+
+inputs:
+  price: 14
+  cost_per_meal: 4.90
+  card_fee_rate: 0.026
+  cost_per_day_out: 250
+  fixed_costs: 26000
+  season_days: 130
+  planned_meals: 55          # meals per day out at plan (the number being solved for)
+
+uncertain:
+  lost_days:
+    formula: "=MC.Triangular(8, 18, 40)"
+  sales_factor:               # season-wide actual sales as a share of plan
+    formula: "=MC.Triangular(0.70, 1.00, 1.15)"
+
+unit:
+  margin:
+    formula: "=inputs.price * (1 - inputs.card_fee_rate) - inputs.cost_per_meal"
+
+season:
+  days_out:
+    formula: "=inputs.season_days - uncertain.lost_days"
+  meals_sold_per_day:
+    formula: "=inputs.planned_meals * uncertain.sales_factor"
+  contribution:
+    formula: "=days_out * meals_sold_per_day * unit.margin"
+  running_costs:
+    formula: "=days_out * inputs.cost_per_day_out + inputs.fixed_costs"
+  profit:
+    formula: "=contribution - running_costs"
