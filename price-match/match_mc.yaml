@@ -1,0 +1,25 @@
+_forge_version: "5.1.0"
+
+monte_carlo:
+  iterations: 20000
+  sampling: latin_hypercube
+  seed: 42
+  outputs:
+    - variable: result.gain_from_matching
+      percentiles: [10, 50, 90]
+      threshold: "> 0"
+
+assumptions:
+  shift:
+    formula: "=MC.PERT(0.10, 0.28, 0.50)"
+  customers: 1000
+  margin_high: 8
+  margin_low: 6
+
+result:
+  profit_if_match:
+    formula: "=assumptions.customers * assumptions.margin_low"
+  profit_if_hold:
+    formula: "=assumptions.customers * (1 - assumptions.shift) * assumptions.margin_high"
+  gain_from_matching:
+    formula: "=profit_if_match - profit_if_hold"

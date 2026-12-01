@@ -1,0 +1,25 @@
+_forge_version: "5.5.0"
+
+# Price-match question. Monthly profit per shop, in currency units.
+shop:
+  customers: 1000      # each shop's monthly customers at equal prices
+  price_high: 20
+  price_low: 18        # 10% cut
+  unit_cost: 12
+  shift: 0.28          # share of the dearer shop's customers who move (10%-50%, likeliest 28%)
+
+games:
+  price:
+    description: Hold at 20 or cut to 18; payoffs are monthly profit
+    players: [me, rival]
+    strategies: [hold, cut]
+    symmetric: true
+    payoffs:
+      hold: {hold: =shop.customers*(shop.price_high-shop.unit_cost), cut: =shop.customers*(1-shop.shift)*(shop.price_high-shop.unit_cost)}
+      cut:  {hold: =shop.customers*(1+shop.shift)*(shop.price_low-shop.unit_cost), cut: =shop.customers*(shop.price_low-shop.unit_cost)}
+
+scenarios:
+  shift10: {scalars: {shop.shift: 0.10}}
+  shift25: {scalars: {shop.shift: 0.25}}
+  shift34: {scalars: {shop.shift: 0.34}}
+  shift50: {scalars: {shop.shift: 0.50}}
