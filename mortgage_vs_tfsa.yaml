@@ -1,0 +1,42 @@
+_forge_version: "5.1.0"
+
+# $300/month for 10 years: prepay a Canadian fixed mortgage vs. invest in a TFSA index fund.
+# Compared as terminal "net worth gained" after 120 months (same cash out of pocket either way).
+
+monte_carlo:
+  iterations: 20000
+  sampling: latin_hypercube
+  seed: 42
+  outputs:
+    - variable: result.advantage_fund
+      percentiles: [5, 10, 25, 50, 75, 90, 95]
+      threshold: "> 0"
+
+inputs:
+  monthly_amount: 300
+  months: 120
+  mortgage_nominal: 0.0479      # quoted rate, compounded semi-annually (Canadian fixed)
+  compounds_per_year: 2
+  fund_return:
+    formula: "=MC.Normal(0.06, 0.05)"   # annual effective, net of fees; 10-yr average, sd 5 pts
+
+mortgage:
+  effective_annual:
+    formula: "=(1 + inputs.mortgage_nominal / inputs.compounds_per_year) ^ inputs.compounds_per_year - 1"
+  monthly_rate:
+    formula: "=(1 + inputs.mortgage_nominal / inputs.compounds_per_year) ^ (inputs.compounds_per_year / 12) - 1"
+  # Each prepayment saves interest at the mortgage rate; same math as an annuity growing at that rate.
+  value_after_10y:
+    formula: "=inputs.monthly_amount * ((1 + mortgage.monthly_rate) ^ inputs.months - 1) / mortgage.monthly_rate"
+
+fund:
+  monthly_rate:
+    formula: "=(1 + inputs.fund_return) ^ (1 / 12) - 1"
+  value_after_10y:
+    formula: "=inputs.monthly_amount * ((1 + fund.monthly_rate) ^ inputs.months - 1) / fund.monthly_rate"
+
+result:
+  total_contributed:
+    formula: "=inputs.monthly_amount * inputs.months"
+  advantage_fund:
+    formula: "=fund.value_after_10y - mortgage.value_after_10y"
