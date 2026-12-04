@@ -1,0 +1,38 @@
+_forge_version: "5.1.0"
+
+# Food truck, 26-week season: meals per day needed to break even.
+# Triangular inputs are (min, most likely, max) as given by the owner.
+
+monte_carlo:
+  iterations: 10000
+  sampling: latin_hypercube
+  seed: 42
+  outputs:
+    - variable: result.profit
+      percentiles: [10, 50, 90]
+      threshold: "> 0"
+
+business:
+  price: 14
+  food_pack_cost: 4.90
+  card_fee_rate: 0.026
+  cost_per_day_out: 250
+  fixed_costs: 26000
+  planned_days: 130
+  meals_per_day_plan: 56
+
+# Days lost to rain and breakdowns: 8 to 40, most likely 18
+days:
+  lost: {formula: "=MC.Triangular(8, 18, 40)"}
+  out: {formula: "=business.planned_days - days.lost"}
+
+# Share of the plan actually sold on a day out: 70% to 115%, most likely 100%
+sales:
+  factor: {formula: "=MC.Triangular(0.7, 1, 1.15)"}
+
+unit:
+  margin: {formula: "=business.price * (1 - business.card_fee_rate) - business.food_pack_cost"}
+
+result:
+  meals_sold: {formula: "=days.out * business.meals_per_day_plan * sales.factor"}
+  profit: {formula: "=unit.margin * result.meals_sold - days.out * business.cost_per_day_out - business.fixed_costs"}
