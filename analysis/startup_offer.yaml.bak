@@ -1,0 +1,43 @@
+# Two job offers: the startup's options against the salary gap.
+# Amounts in dollars. Expected value is undiscounted and ignores tax and timing.
+
+_forge_version: "5.1.0"
+
+# Inputs from the offer and the recruiter.
+deal:
+  options: 25000
+  strike: 2.00
+  shares_outstanding: 10000000          # shares and options, fully diluted
+  investor_preference: 30000000         # investors' money, returned first on a sale
+  dilution: 0.35                       # later rounds, most likely; range 0.20 to 0.50
+  recruiter_sale_value: 300000000
+  salary_gap: 25000                    # per year, the better-paid offer over the startup
+  years: 4                             # vesting period, assumed fully vested at exit
+  ownership_now: {formula: "=deal.options / deal.shares_outstanding"}
+  ownership_at_exit: {formula: "=deal.ownership_now * (1 - deal.dilution)"}
+  exercise_cost: {formula: "=deal.options * deal.strike"}
+
+# Outcomes, with the probabilities from the analysis.
+# Net = what the options are worth after the preference and the exercise cost.
+# An option is not exercised when that gives a loss, so net is floored at zero.
+exit:
+  name: ["Worth nothing", "Sold for 50M", "Sold for 300M", "Sold for 1.5B"]
+  sale_value: [0, 50000000, 300000000, 1500000000]
+  probability: [0.60, 0.25, 0.12, 0.03]
+  residual: "=MAX(0, sale_value - deal.investor_preference)"
+  net: "=MAX(0, residual * deal.ownership_at_exit - deal.exercise_cost)"
+  net_if_dilution_20: "=MAX(0, residual * deal.ownership_now * (1 - 0.20) - deal.exercise_cost)"
+  net_if_dilution_50: "=MAX(0, residual * deal.ownership_now * (1 - 0.50) - deal.exercise_cost)"
+  weighted: "=probability * net"
+  weighted_dilution_20: "=probability * net_if_dilution_20"
+  weighted_dilution_50: "=probability * net_if_dilution_50"
+
+results:
+  probability_check: {formula: "=SUM(exit.probability)", value: 1}
+  chance_of_any_payout: {formula: "=SUMIF(exit.net, \">0\", exit.probability)"}
+  recruiter_case_net: {formula: "=MAX(0, (deal.recruiter_sale_value - deal.investor_preference) * deal.ownership_at_exit - deal.exercise_cost)"}
+  expected_option_value: {formula: "=SUM(exit.weighted)"}
+  expected_option_value_dilution_20: {formula: "=SUM(exit.weighted_dilution_20)"}
+  expected_option_value_dilution_50: {formula: "=SUM(exit.weighted_dilution_50)"}
+  four_year_salary_gap: {formula: "=deal.salary_gap * deal.years"}
+  startup_minus_salary: {formula: "=expected_option_value - four_year_salary_gap"}
