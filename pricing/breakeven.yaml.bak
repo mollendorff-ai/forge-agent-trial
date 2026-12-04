@@ -1,0 +1,16 @@
+# breakeven.yaml
+# Deterministic: the switching share at which holding and matching earn the same profit.
+# gap > 0 means holding earns more; gap < 0 means matching earns more.
+_forge_version: "5.1.0"
+
+inputs:
+  price: 20
+  rival_price: 18
+  unit_cost: 12
+  customers: 1000
+  switch_share: 0.28
+
+year:
+  hold_profit: {formula: "=inputs.customers * (1 - inputs.switch_share) * (inputs.price - inputs.unit_cost)"}
+  match_profit: {formula: "=inputs.customers * (inputs.rival_price - inputs.unit_cost)"}
+  gap: {formula: "=year.hold_profit - year.match_profit"}
