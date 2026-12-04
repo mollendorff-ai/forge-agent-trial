@@ -1,0 +1,32 @@
+# mortgage_or_tfsa.yaml
+# 300 a month for 10 years: prepay a 4.79% Canadian fixed mortgage
+# (compounded semi-annually), or invest it in an index fund in a TFSA.
+# Each option ends with the same money put in; the figure compared is what it is worth after 10 years.
+_forge_version: "5.1.0"
+
+inputs:
+  monthly_amount: 300
+  years: 10
+  mortgage_rate: 0.0479          # nominal annual, compounded twice a year (Canadian)
+  tfsa_return: {formula: "=MC.Normal(0.06, 0.05)", value: 0.06}   # 6% a year, 5 points of spread taken as one standard deviation
+
+calc:
+  months: {formula: "=inputs.years * 12"}
+  contributed: {formula: "=inputs.monthly_amount * calc.months"}
+  mortgage_monthly_rate: {formula: "=(1 + inputs.mortgage_rate / 2) ^ (1 / 6) - 1"}
+  tfsa_monthly_rate: {formula: "=(1 + inputs.tfsa_return) ^ (1 / 12) - 1"}
+  paydown_value: {formula: "=inputs.monthly_amount * ((1 + calc.mortgage_monthly_rate) ^ calc.months - 1) / calc.mortgage_monthly_rate"}
+  tfsa_value: {formula: "=inputs.monthly_amount * ((1 + calc.tfsa_monthly_rate) ^ calc.months - 1) / calc.tfsa_monthly_rate"}
+  tfsa_minus_paydown: {formula: "=calc.tfsa_value - calc.paydown_value"}
+
+monte_carlo:
+  iterations: 10000
+  seed: 42
+  outputs:
+    - variable: calc.paydown_value
+      percentiles: [10, 50, 90]
+    - variable: calc.tfsa_value
+      percentiles: [10, 50, 90]
+    - variable: calc.tfsa_minus_paydown
+      percentiles: [10, 50, 90]
+      threshold: "> 0"
