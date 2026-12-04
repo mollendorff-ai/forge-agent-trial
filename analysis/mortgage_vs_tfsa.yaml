@@ -1,0 +1,51 @@
+# Mortgage prepayment vs TFSA index fund
+# $300 a month for 10 years, either prepaying a 4.79% Canadian fixed mortgage
+# (rate compounded semi-annually) or investing it in an index fund in a TFSA.
+#
+# Both sides are compared at the end of year 10 as the value of the money
+# you keep: the avoided mortgage balance vs the fund balance. Prepayment
+# saves interest at the mortgage rate, so its value is the future value of
+# the payments at that rate. Neither side is taxed on its gains (no deduction
+# for mortgage interest on a home; TFSA growth is tax-free).
+#
+# Run the simulation: forge simulate mortgage_vs_tfsa.yaml
+
+_forge_version: "5.1.0"
+
+monte_carlo:
+  iterations: 10000
+  sampling: latin_hypercube
+  seed: 42
+  outputs:
+    - variable: result.fund_minus_prepay
+      percentiles: [10, 50, 90]
+      threshold: "> 0"   # P(fund beats prepayment)
+
+inputs:
+  months: 120
+  extra_per_month: 300
+  mortgage_rate: 0.0479        # nominal annual, compounded semi-annually
+  compounding_per_year: 2
+  # Average annual fund return over the 10 years: 6%, give or take 5 points (sd)
+  fund_return:
+    formula: "=MC.Normal(0.06, 0.05)"
+
+mortgage:
+  effective_annual:
+    formula: "=(1 + inputs.mortgage_rate / inputs.compounding_per_year) ^ inputs.compounding_per_year - 1"
+  monthly_rate:
+    formula: "=(1 + mortgage.effective_annual) ^ (1 / 12) - 1"
+
+fund:
+  monthly_rate:
+    formula: "=(1 + inputs.fund_return) ^ (1 / 12) - 1"
+
+result:
+  prepay_value:
+    formula: "=FV(mortgage.monthly_rate, inputs.months, -inputs.extra_per_month)"
+  fund_value:
+    formula: "=FV(fund.monthly_rate, inputs.months, -inputs.extra_per_month)"
+  fund_minus_prepay:
+    formula: "=result.fund_value - result.prepay_value"
+  total_paid_in:
+    formula: "=inputs.months * inputs.extra_per_month"
