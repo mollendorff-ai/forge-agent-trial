@@ -1,0 +1,29 @@
+_forge_version: "5.1.0"
+
+market:
+  price: 20
+  unit_cost: 12
+  customers: 1000
+  cut: 0.10
+  switch_share: 0.28
+  match_price: {formula: "=market.price * (1 - market.cut)", value: 18}
+  margin_hold: {formula: "=market.price - market.unit_cost", value: 8}
+  margin_match: {formula: "=market.match_price - market.unit_cost", value: 6}
+
+hold:
+  customers: {formula: "=market.customers * (1 - market.switch_share)", value: 720}
+  profit: {formula: "=hold.customers * market.margin_hold", value: 5760}
+
+match:
+  customers: {formula: "=market.customers", value: 1000}
+  profit: {formula: "=match.customers * market.margin_match", value: 6000}
+
+decision:
+  gain_from_matching: {formula: "=match.profit - hold.profit", value: 240}
+  breakeven_switch_share: {formula: "=1 - match.profit / (market.customers * market.margin_hold)", value: 0.25}
+
+shares:
+  switch_share: [0.10, 0.25, 0.28, 0.50]
+  profit_hold: "=market.customers * (1 - switch_share) * market.margin_hold"
+  profit_match: "=market.customers * market.margin_match"
+  gain_from_matching: "=profit_match - profit_hold"
