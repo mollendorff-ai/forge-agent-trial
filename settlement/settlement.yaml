@@ -1,0 +1,65 @@
+# Settle or refuse: decision tree for the claim.
+# All money in the same currency units as the claim (120,000).
+#
+# Run: forge decision-tree settlement.yaml
+# Chance of winning at trial (verdict.win) is the figure to vary.
+
+_forge_version: "5.1.0"
+
+decision_tree:
+  name: "Settle or refuse the claim"
+
+  root:
+    type: decision
+    name: "Accept the 40,000 offer, or refuse?"
+    branches:
+      accept:
+        value: 40000
+      refuse:
+        cost: 15000              # lawyer's pre-trial work, paid whatever happens next
+        next: after_prework
+
+  nodes:
+    # After pre-trial work the other side either offers 50,000 or does not.
+    after_prework:
+      type: chance
+      name: "Other side's response after pre-trial work"
+      branches:
+        offer:
+          probability: 0.40
+          next: offer_decision
+        no_offer:
+          probability: 0.60
+          next: trial_decision
+
+    # Offer of 50,000: accept it, or reject it and go to trial.
+    offer_decision:
+      type: decision
+      name: "Accept the 50,000 offer, or go to trial?"
+      branches:
+        accept:
+          value: 50000
+        reject:
+          cost: 20000            # trial costs
+          next: verdict
+
+    # No offer: the case goes to trial.
+    trial_decision:
+      type: decision
+      name: "Go to trial"
+      branches:
+        go_trial:
+          cost: 20000            # trial costs
+          next: verdict
+
+    # Verdict at trial. Losing means paying their costs of 10,000.
+    verdict:
+      type: chance
+      name: "Trial verdict"
+      branches:
+        win:
+          probability: 0.60
+          value: 120000
+        lose:
+          probability: 0.40
+          value: -10000
