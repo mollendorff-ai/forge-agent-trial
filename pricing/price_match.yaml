@@ -1,0 +1,33 @@
+# price_match.yaml
+# Our shop (price 20, unit cost 12, 1,000 customers a month) vs a rival that cuts to 18.
+# Hold: keep price 20, and if the rival is cheaper, a share of our customers moves to them.
+# Match: cut to 18 too; no customer moves, because prices are equal.
+_forge_version: "5.7.0"
+
+inputs:
+  price: 20
+  rival_price: 18
+  unit_cost: 12
+  customers: 1000
+  # Uncertain: between 10% and 50%, most likely 28% (triangular: min, mode, max)
+  switch_share: {formula: "=MC.Triangular(0.1, 0.28, 0.5)", value: 0.28}
+
+year:
+  lost: {formula: "=IF(inputs.price > inputs.rival_price, inputs.customers * inputs.switch_share, 0)"}
+  kept: {formula: "=inputs.customers - year.lost"}
+  profit: {formula: "=year.kept * (inputs.price - inputs.unit_cost)"}
+
+monte_carlo:
+  iterations: 10000
+  seed: 42
+  outputs:
+    - variable: year.profit
+      percentiles: [10, 50, 90]
+
+decision:
+  maximize: year.profit
+  options:
+    match:
+      scalars: {inputs.price: 18}
+    hold:
+      scalars: {}
