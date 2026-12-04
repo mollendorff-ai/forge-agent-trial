@@ -1,0 +1,21 @@
+# Settlement decision: accept 40,000 now, or refuse and go on.
+# All money in the same currency unit; cash flows relative to today.
+_forge_version: "5.1.0"
+
+case:
+  claim: 120000            # what the claim is worth if won in full
+  p_win: 0.6               # lawyer's chance of winning at trial
+  their_costs: 10000       # costs paid if we lose
+  lawyer_pretrial: 15000   # spent before trial whichever branch follows refusal
+  trial_cost: 20000        # extra cost of going to trial
+  offer_now: 40000         # settlement offer on the table
+  p_offer_later: 0.4       # chance they offer more before trial
+  offer_later: 50000       # the later offer if it comes
+
+result:
+  trial_outcome: {formula: "=case.p_win * case.claim - (1 - case.p_win) * case.their_costs", value: 68000}
+  refuse_if_trial: {formula: "=-case.lawyer_pretrial - case.trial_cost + result.trial_outcome", value: 33000}
+  refuse_if_offer: {formula: "=-case.lawyer_pretrial + case.offer_later", value: 35000}
+  refuse_ev: {formula: "=case.p_offer_later * result.refuse_if_offer + (1 - case.p_offer_later) * result.refuse_if_trial", value: 33800}
+  accept_ev: {formula: "=case.offer_now", value: 40000}
+  accept_minus_refuse: {formula: "=result.accept_ev - result.refuse_ev", value: 6200}
