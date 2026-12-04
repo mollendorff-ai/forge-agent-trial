@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installs the Forge built for this trial (F-MCP-WHEN), committed beside this
+# Installs the Forge built for this trial (M-AGENT-WEAK-MODEL), committed beside this
 # script, whether the session's start or the MCP server asks first.
 bin="$HOME/.local/bin/forge"
 here=$(cd "$(dirname "$0")" && pwd)
