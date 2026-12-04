@@ -1,0 +1,37 @@
+# Two job offers: is the option grant at a startup worth more than the 25,000 a year cash gap?
+# Offer A: pays 25,000 a year more in cash, no options.
+# Offer B: pays 25,000 a year less, plus 25,000 stock options at a strike of 2.00 vesting over 4 years.
+_forge_version: "5.1.0"
+
+inputs:
+  salary_gap_a_minus_b: 25000      # Offer A's extra cash per year
+  options_granted: 25000
+  strike_price: 2
+  fully_diluted_shares: 10000000   # shares and options in all
+  investor_preference: 30000000    # investors' money, returned first on a sale
+  future_dilution: 0.35            # later rounds: 20% to 50%, most likely 35%
+  vesting_years: 4
+
+stake:
+  ownership_today: {formula: "=inputs.options_granted / inputs.fully_diluted_shares", value: 0.0025}
+  ownership_at_exit: {formula: "=stake.ownership_today * (1 - inputs.future_dilution)", value: 0.001625}
+  strike_cost: {formula: "=inputs.options_granted * inputs.strike_price", value: 50000}
+
+# One row per exit outcome, with the probabilities from the question.
+exits:
+  name: ["Worth nothing", "Sold for 50M", "Sold for 300M", "Sold for 1.5B"]
+  probability: [0.60, 0.25, 0.12, 0.03]
+  sale_price: [0, 50000000, 300000000, 1500000000]
+  to_common: "=MAX(0, sale_price - inputs.investor_preference)"
+  our_share: "=to_common * stake.ownership_at_exit"
+  net_option_value: "=MAX(0, our_share - stake.strike_cost)"
+  weighted: "=probability * net_option_value"
+  # 1 when B's options over the vesting period beat A's extra cash over the same period
+  b_wins_chance: "=IF(net_option_value > inputs.salary_gap_a_minus_b * inputs.vesting_years, probability, 0)"
+
+result:
+  check_probabilities: {formula: "=SUM(exits.probability)", value: 1}
+  expected_option_value: {formula: "=SUM(exits.weighted)", value: 116812.5}
+  expected_option_per_year: {formula: "=result.expected_option_value / inputs.vesting_years", value: 29203.125}
+  b_minus_a_per_year: {formula: "=result.expected_option_per_year - inputs.salary_gap_a_minus_b", value: 4203.125}
+  chance_b_pays_more: {formula: "=SUM(exits.b_wins_chance)", value: 0.15}
