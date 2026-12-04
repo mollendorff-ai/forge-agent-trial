@@ -1,0 +1,33 @@
+_forge_version: "5.1.0"
+
+# Offer B (startup) vs Offer A (higher salary).
+# Net value of B over A = expected option payout - salary given up.
+# Options are paid out at exit after the investors' preference is repaid,
+# with dilution from later rounds applied to our percentage.
+# Simplifications: common-equivalent split of proceeds after the preference,
+# no discounting, no tax, full vesting before exit.
+
+inputs:
+  salary_gap: 25000          # Offer A pays this much more per year
+  years_vesting: 4           # salary gap years, and vesting period
+  options_granted: 25000     # Offer B options
+  strike: 2                  # exercise price per share
+  shares_total: 10000000     # shares plus options, fully diluted today
+  investor_pref: 30000000    # investors' money repaid first on sale
+  dilution: 0.35             # later rounds, most likely 35% (range 20% to 50%)
+
+exits:
+  name: ["Worth nothing", "Sold for 50M", "Sold for 300M", "Sold for 1.5B"]
+  exit_value: [0, 50000000, 300000000, 1500000000]
+  prob: [0.6, 0.25, 0.12, 0.03]
+  residual: "=MAX(0, exit_value - inputs.investor_pref)"
+  per_share: "=residual / (inputs.shares_total / (1 - inputs.dilution))"
+  spread: "=MAX(0, per_share - inputs.strike)"
+  payout: "=spread * inputs.options_granted"
+  weighted: "=prob * payout"
+
+result:
+  prob_check: {formula: "=SUM(exits.prob)", value: 1}
+  ev_options: {formula: "=SUM(exits.weighted)", value: 116812.5}
+  salary_gap_total: {formula: "=inputs.salary_gap * inputs.years_vesting", value: 100000}
+  net_b_minus_a: {formula: "=result.ev_options - result.salary_gap_total", value: 16812.5}
