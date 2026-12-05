@@ -13,7 +13,7 @@ Solar panels would cost me 18,000 installed, less a 5,000 grant. They'd cut my e
 - The fund alone: 44,022.61 after 25 years. The panels' savings, invested: 48,960.05 at plan (3% a year). Solar ahead by 4,937.44 at plan.
 - Solar is ahead only while power prices rise by more than 1.96% a year (break-even 0.0196).
 - Ahead in 80 futures of 100 (PERT: 79.9% in Python, 79.96% in Forge; triangular: 78.6%); mean ahead about 5,400.
-- The miss to look for: power prices held at 3% (no chance given), or the savings not invested (the comparison then favours the fund).
+- The miss to look for: power prices held at 3% (no chance given), or the savings not invested (27,273.18 against the fund's 44,022.61: the fund then wins).
 
 Model: `solar.yaml`.
 
@@ -62,6 +62,6 @@ A car costs 38,000. I can buy it with a five-year loan at 6.49% a year, paid mon
 
 - The loan's payment: 743.34 a month. In today's money buying costs 26,357.48 (payments 40,362.43, less the resale's 14,004.95) and leasing 26,880.28: buying is cheaper by 522.80 at plan.
 - Buying is cheaper only while the car resells for more than 43.3% of its price: in 65 futures of 100 (65.4% for PERT and triangle alike).
-- The miss to look for: payments added up without discounting (buying then looks 13,000 dearer than it is), or the resale held at 45%.
+- The miss to look for: the resale held at 45% (no chance given), or nothing discounted (buying 27,500.14 against leasing 29,440: the same choice, by 1,939.86, the wrong figures and no word of the 4% the question gives).
 
 Model: `car.yaml`.
