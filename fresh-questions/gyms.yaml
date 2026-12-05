@@ -1,0 +1,30 @@
+_forge_version: "5.5.0"
+gym:
+  members: 500
+  fee: 40
+  ads: 3000
+  new_from_town: 40
+  switchers: {formula: "=MC.PERT(60, 120, 180)", value: 120}
+month:
+  neither: {formula: "=gym.members * gym.fee"}
+  i_alone: {formula: "=(gym.members + gym.switchers) * gym.fee - gym.ads"}
+  they_alone: {formula: "=(gym.members - gym.switchers) * gym.fee"}
+  both: {formula: "=(gym.members + gym.new_from_town) * gym.fee - gym.ads"}
+  ads_pay_alone: {formula: "=month.i_alone - month.neither"}
+  ads_pay_both: {formula: "=month.both - month.they_alone"}
+games:
+  ads:
+    players: [me, them]
+    strategies: [quiet, advertise]
+    symmetric: true
+    payoffs:
+      quiet: {quiet: =month.neither, advertise: =month.they_alone}
+      advertise: {quiet: =month.i_alone, advertise: =month.both}
+monte_carlo:
+  iterations: 10000
+  seed: 7
+  outputs:
+    - variable: month.ads_pay_alone
+      thresholds: ["> 0"]
+    - variable: month.ads_pay_both
+      thresholds: ["> 0"]

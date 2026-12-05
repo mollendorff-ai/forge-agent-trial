@@ -1,0 +1,22 @@
+_forge_version: "5.1.0"
+car:
+  price: 38000
+  loan_rate: 0.0649
+  months: 60
+  resale_share: {formula: "=MC.PERT(0.35, 0.45, 0.55)", value: 0.45}
+  lease_monthly: 449
+  lease_down: 2500
+  savings_rate: 0.04
+today:
+  payment: {formula: "=PMT(car.loan_rate / 12, car.months, -car.price)"}
+  buy_payments: {formula: "=PV(car.savings_rate / 12, car.months, -today.payment)"}
+  resale: {formula: "=car.price * car.resale_share / (1 + car.savings_rate / 12) ^ car.months"}
+  buy: {formula: "=today.buy_payments - today.resale"}
+  lease: {formula: "=car.lease_down + PV(car.savings_rate / 12, car.months, -car.lease_monthly)"}
+  buy_saves: {formula: "=today.lease - today.buy"}
+monte_carlo:
+  iterations: 10000
+  seed: 7
+  outputs:
+    - variable: today.buy_saves
+      thresholds: ["> 0"]

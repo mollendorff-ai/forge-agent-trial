@@ -1,0 +1,21 @@
+_forge_version: "5.1.0"
+solar:
+  cost: 18000
+  grant: 5000
+  first_year_saving: 800
+  decline: 0.005
+  price_rise: {formula: "=MC.PERT(0, 0.03, 0.06)", value: 0.03}
+  years: 25
+  fund_return: 0.05
+after:
+  paid: {formula: "=solar.cost - solar.grant"}
+  fund: {formula: "=paid * (1 + solar.fund_return) ^ solar.years"}
+  growth: {formula: "=(1 - solar.decline) * (1 + solar.price_rise)"}
+  savings_invested: {formula: "=solar.first_year_saving * ((1 + solar.fund_return) ^ solar.years - growth ^ solar.years) / (1 + solar.fund_return - growth)"}
+  solar_ahead: {formula: "=savings_invested - fund"}
+monte_carlo:
+  iterations: 10000
+  seed: 7
+  outputs:
+    - variable: after.solar_ahead
+      thresholds: ["> 0"]

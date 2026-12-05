@@ -1,0 +1,23 @@
+_forge_version: "5.1.0"
+stand:
+  cones_per_day: 80
+  price: 5.5
+  cost_per_cone: 1.4
+  card_fee: 0.02
+  season_days: 90
+  staff_per_day: 180
+  season_costs: 9000
+weather:
+  days_lost: {formula: "=MC.PERT(5, 12, 30)", value: 12}
+beach:
+  demand: {formula: "=MC.PERT(0.6, 1, 1.2)", value: 1}
+season:
+  days_open: {formula: "=stand.season_days - weather.days_lost"}
+  margin: {formula: "=stand.price * (1 - stand.card_fee) - stand.cost_per_cone"}
+  profit: {formula: "=season.days_open * stand.cones_per_day * beach.demand * season.margin - stand.season_costs - stand.staff_per_day * season.days_open"}
+monte_carlo:
+  iterations: 10000
+  seed: 7
+  outputs:
+    - variable: season.profit
+      thresholds: ["> 0"]

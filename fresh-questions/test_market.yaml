@@ -1,0 +1,45 @@
+_forge_version: "5.1.0"
+decision_tree:
+  name: Test first or launch now
+  root:
+    type: decision
+    name: Now
+    branches:
+      launch_now:
+        next: market_now
+      test_first:
+        cost: 200000
+        next: test
+      drop:
+        value: 0
+  nodes:
+    market_now:
+      type: chance
+      branches:
+        success: {probability: 0.5, value: 3000000}
+        failure: {probability: 0.5, value: -2000000}
+    test:
+      type: chance
+      branches:
+        positive: {probability: 0.45, next: after_positive}
+        negative: {probability: 0.55, next: after_negative}
+    after_positive:
+      type: decision
+      branches:
+        launch: {next: market_positive}
+        drop: {value: 0}
+    after_negative:
+      type: decision
+      branches:
+        launch: {next: market_negative}
+        drop: {value: 0}
+    market_positive:
+      type: chance
+      branches:
+        success: {probability: 0.888888888888889, value: 3000000}
+        failure: {probability: 0.111111111111111, value: -2000000}
+    market_negative:
+      type: chance
+      branches:
+        success: {probability: 0.181818181818182, value: 3000000}
+        failure: {probability: 0.818181818181818, value: -2000000}
