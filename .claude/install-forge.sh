@@ -1,9 +1,9 @@
 #!/bin/sh
-# Installs Forge once, whether the session's start or the MCP server asks first.
+# Installs Forge 10.0.0-rc.39 (the release before F-MCP-WHEN) once, whether the session's start or the MCP server asks first.
 bin="$HOME/.local/bin/forge"
 if [ ! -x "$bin" ] && mkdir /tmp/forge-install.lock 2>/dev/null; then
   (cd /tmp && curl -fsSLo forge-install.sh https://raw.githubusercontent.com/mollendorff-ai/forge/main/install.sh \
-    && sh forge-install.sh >/tmp/forge-install.log 2>&1)
+    && FORGE_VERSION=v10.0.0-rc.39 sh forge-install.sh >/tmp/forge-install.log 2>&1)
   touch /tmp/forge-install.done
 fi
 i=0
