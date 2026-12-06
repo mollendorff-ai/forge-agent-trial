@@ -1,0 +1,48 @@
+# mortgage_or_tfsa.yaml
+# Question: with $300/month spare for 10 years, prepay a 4.79% Canadian mortgage
+# (compounded semi-annually) or invest it in a TFSA index fund?
+#
+# Both options use the same $300/month and the same 120 months. Neither gets tax:
+# mortgage interest on a home is not deductible, and TFSA growth is tax-free.
+# The mortgage balance does not change the answer, as long as it is not paid off
+# inside the horizon, so it is not needed here.
+
+_forge_version: "5.7.0"
+
+inputs:
+  to_spare: 300              # per month, the same amount under either option
+  horizon_months: 120        # ten years
+  mortgage_rate: 0.0479      # nominal annual, compounded semi-annually (Canada), assumed fixed for 10 years
+  fund_return: {formula: "=MC.Uniform(0.01, 0.11)", value: 0.06}   # 6% give or take 5 points, a flat band
+  invest: 0                  # decision switch: 0 prepay, 1 invest
+
+mortgage:
+  # Canadian convention: nominal semi-annual rate converted to an effective monthly rate
+  monthly_rate: {formula: "=(1+inputs.mortgage_rate/2)^(1/6)-1"}
+  annual_effective: {formula: "=(1+mortgage.monthly_rate)^12-1"}
+
+fund:
+  monthly_rate: {formula: "=(1+inputs.fund_return)^(1/12)-1"}
+
+result:
+  # Each prepayment saves interest at the mortgage rate, so its worth at the end is a future value at that rate
+  prepay_gain: {formula: "=FV(mortgage.monthly_rate, inputs.horizon_months, -inputs.to_spare)"}
+  invest_gain: {formula: "=FV(fund.monthly_rate, inputs.horizon_months, -inputs.to_spare)"}
+  difference: {formula: "=result.invest_gain - result.prepay_gain"}
+  gain: {formula: "=IF(inputs.invest = 1, result.invest_gain, result.prepay_gain)"}
+
+monte_carlo:
+  iterations: 10000
+  seed: 42
+  outputs:
+    - variable: result.difference
+      percentiles: [10, 50, 90]
+      threshold: "> 0"
+
+decision:
+  maximize: result.gain
+  options:
+    prepay:
+      scalars: {inputs.invest: 0}
+    invest:
+      scalars: {inputs.invest: 1}
