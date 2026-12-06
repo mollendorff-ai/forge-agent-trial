@@ -1,0 +1,29 @@
+# food_truck_breakeven.yaml
+# 26-week season, 5 days a week. Meals per day is the plan figure to solve for.
+_forge_version: "5.1.0"
+
+inputs:
+  season_days: 130
+  meal_price: 14
+  food_packaging_cost: 4.90
+  card_fee_rate: 0.026
+  day_out_cost: 250
+  fixed_costs: 26000
+  meals_per_day: 50
+  # Days lost to rain and breakdowns: between 8 and 40, most likely 18
+  lost_days: {formula: "=MC.Triangular(8, 18, 40)", value: 18}
+  # Share of the planned sales actually made on a day out: 70% to 115%, most likely 100%
+  sales_share: {formula: "=MC.Triangular(0.7, 1, 1.15)", value: 1}
+
+season:
+  contribution_per_meal: {formula: "=inputs.meal_price - inputs.food_packaging_cost - inputs.meal_price * inputs.card_fee_rate"}
+  days_out: {formula: "=inputs.season_days - inputs.lost_days"}
+  profit: {formula: "=season.days_out * (inputs.meals_per_day * inputs.sales_share * season.contribution_per_meal - inputs.day_out_cost) - inputs.fixed_costs"}
+
+monte_carlo:
+  iterations: 10000
+  seed: 42
+  outputs:
+    - variable: season.profit
+      percentiles: [10, 50, 90]
+      threshold: "> 0"
