@@ -1,0 +1,30 @@
+_forge_version: "5.1.0"
+
+# All money in dollars. Net figures are relative to today, before any settlement.
+
+inputs:
+  claim: 120000
+  settlement_offer_now: 40000
+  offer_if_refused: 50000
+  prep_cost: 15000
+  trial_cost: 20000
+  their_costs_if_lost: 10000
+  p_win: 0.6
+  p_offer_if_refused: 0.4
+
+trial:
+  net_if_win: {formula: "=inputs.claim - inputs.trial_cost - inputs.prep_cost", value: 85000}
+  net_if_lose: {formula: "=-inputs.their_costs_if_lost - inputs.trial_cost - inputs.prep_cost", value: -45000}
+  ev: {formula: "=inputs.p_win * trial.net_if_win + (1 - inputs.p_win) * trial.net_if_lose", value: 33000}
+
+offer_path:
+  accept_offer_net: {formula: "=inputs.offer_if_refused - inputs.prep_cost", value: 35000}
+  best_after_offer: {formula: "=MAX(offer_path.accept_offer_net, trial.ev)", value: 35000}
+
+refuse:
+  ev: {formula: "=inputs.p_offer_if_refused * offer_path.best_after_offer + (1 - inputs.p_offer_if_refused) * trial.ev", value: 33800}
+
+choice:
+  accept_ev: {formula: "=inputs.settlement_offer_now", value: 40000}
+  refuse_ev: {formula: "=refuse.ev", value: 33800}
+  accept_minus_refuse: {formula: "=choice.accept_ev - choice.refuse_ev", value: 6200}
