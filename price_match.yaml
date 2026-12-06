@@ -1,0 +1,43 @@
+# Competitor cuts price by 10%: match it or hold? Monthly profit, one shop.
+_forge_version: "5.7.0"
+
+# Plain numbers are inputs. share_lost is uncertain: 10% to 50%, most likely 28%.
+inputs:
+  customers: 1000
+  price: 20
+  unit_cost: 12
+  price_cut: 0.10
+  share_lost: {formula: "=MC.PERT(0.10, 0.28, 0.50)", value: 0.28}
+  match: 0
+
+year:
+  # Before the cut, for reference
+  profit_before_cut: {formula: "=inputs.customers * (inputs.price - inputs.unit_cost)"}
+  # Hold: our price stays at 20 while theirs is 18, so a share of customers leaves
+  profit_if_hold: {formula: "=inputs.customers * (1 - inputs.share_lost) * (inputs.price - inputs.unit_cost)"}
+  # Match: both shops at 18, no one leaves
+  profit_if_match: {formula: "=inputs.customers * (inputs.price * (1 - inputs.price_cut) - inputs.unit_cost)"}
+  # Gap: positive means matching is better
+  gap_match_minus_hold: {formula: "=year.profit_if_match - year.profit_if_hold"}
+  # The option being simulated, set by inputs.match
+  price_now: {formula: "=IF(inputs.match = 1, inputs.price * (1 - inputs.price_cut), inputs.price)"}
+  customers_kept: {formula: "=IF(inputs.match = 1, inputs.customers, inputs.customers * (1 - inputs.share_lost))"}
+  profit: {formula: "=year.customers_kept * (year.price_now - inputs.unit_cost)"}
+
+monte_carlo:
+  iterations: 10000
+  seed: 42
+  outputs:
+    - variable: year.profit
+      percentiles: [10, 50, 90]
+    - variable: year.gap_match_minus_hold
+      percentiles: [10, 50, 90]
+      threshold: "> 0"
+
+decision:
+  maximize: year.profit
+  options:
+    hold:
+      scalars: {}
+    match:
+      scalars: {inputs.match: 1}
