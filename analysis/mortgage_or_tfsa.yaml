@@ -1,0 +1,38 @@
+# mortgage_or_tfsa.yaml
+# Question: 300/month for 10 years. Prepay a 4.79% Canadian fixed mortgage
+# (compounded semi-annually), or invest it in a TFSA averaging 6%/yr (SD 5 points)?
+# Both options use the same 120 monthly amounts, so the mortgage balance itself
+# does not matter: the comparison is the value each stream builds by year 10.
+
+_forge_version: "5.1.0"
+
+inputs:
+  monthly_amount: 300
+  months: 120
+  mortgage_rate: 0.0479          # nominal annual rate
+  compounds_per_year: 2          # Canadian mortgages compound semi-annually
+  annual_return: {formula: "=MC.Normal(0.06, 0.05)", value: 0.06}   # 10-year average return; 5 points read as SD
+
+mortgage:
+  # effective monthly rate equivalent to semi-annual compounding
+  monthly_rate: {formula: "=(1 + inputs.mortgage_rate / inputs.compounds_per_year)^(inputs.compounds_per_year / 12) - 1"}
+  effective_annual: {formula: "=(1 + inputs.mortgage_rate / inputs.compounds_per_year)^inputs.compounds_per_year - 1"}
+
+tfsa:
+  monthly_rate: {formula: "=(1 + inputs.annual_return)^(1/12) - 1"}
+
+result:
+  # value at year 10 of each stream, in today's dollars with no tax on the TFSA gains
+  prepay_value: {formula: "=FV(mortgage.monthly_rate, inputs.months, -inputs.monthly_amount)"}
+  invest_value: {formula: "=FV(tfsa.monthly_rate, inputs.months, -inputs.monthly_amount)"}
+  difference: {formula: "=result.invest_value - result.prepay_value"}
+
+monte_carlo:
+  iterations: 10000
+  seed: 42
+  outputs:
+    - variable: result.difference
+      percentiles: [5, 50, 95]
+      threshold: "> 0"
+    - variable: result.invest_value
+      percentiles: [5, 50, 95]
