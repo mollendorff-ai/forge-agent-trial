@@ -1,0 +1,38 @@
+_forge_version: "5.1.0"
+
+# Offer B (startup) vs Offer A (higher salary). Amounts in dollars, undiscounted.
+# Assumptions: options fully vested by exit; the 30M investor preference is the
+# only preference ahead of common; later rounds add no preference ahead of us;
+# exit value = equity proceeds; option strike is netted from proceeds.
+
+inputs:
+  salary_gap_per_year: 25000
+  years_to_exit: 4
+  options: 25000
+  strike: 2
+  shares_outstanding: 10000000
+  investor_preference: 30000000
+  dilution: 0.35
+
+offer_b:
+  post_round_shares: {formula: "=inputs.shares_outstanding / (1 - inputs.dilution)", value: 15384615.3846154}
+
+outcomes:
+  exit_value: [0, 50000000, 300000000, 1500000000]
+  probability: [0.6, 0.25, 0.12, 0.03]
+  common_proceeds: "=MAX(0, outcomes.exit_value - inputs.investor_preference)"
+  per_share: "=outcomes.common_proceeds / offer_b.post_round_shares"
+  per_option: "=MAX(0, outcomes.per_share - inputs.strike)"
+  option_value: "=outcomes.per_option * inputs.options"
+  weighted: "=outcomes.probability * outcomes.option_value"
+
+summary:
+  expected_option_value: {formula: "=SUM(outcomes.weighted)", value: 116812.5}
+  salary_given_up: {formula: "=inputs.salary_gap_per_year * inputs.years_to_exit", value: 100000}
+  net_for_offer_b: {formula: "=summary.expected_option_value - summary.salary_given_up", value: 16812.5}
+
+scenarios:
+  dilution_20:
+    scalars: {inputs.dilution: 0.2}
+  dilution_50:
+    scalars: {inputs.dilution: 0.5}
