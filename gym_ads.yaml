@@ -1,0 +1,40 @@
+# gym_ads.yaml - two gyms, to advertise or not (monthly profit, before other costs)
+_forge_version: "5.5.0"
+
+inputs:
+  members: 500
+  fee: 40
+  ad_cost: 3000
+  # members who switch to me if only I advertise (60-180, most likely 120)
+  switchers: {formula: "=MC.Triangular(60, 120, 180)", value: 120}
+  # new town members each if both advertise
+  both_gain: 40
+
+# my gain from advertising, whatever the rival does
+gain:
+  vs_rival_not_advertising: {formula: "=inputs.switchers * inputs.fee - inputs.ad_cost"}
+  vs_rival_advertising: {formula: "=inputs.both_gain * inputs.fee - inputs.ad_cost + inputs.switchers * inputs.fee"}
+
+monte_carlo:
+  iterations: 10000
+  seed: 42
+  outputs:
+    - variable: gain.vs_rival_not_advertising
+      percentiles: [10, 50, 90]
+      threshold: "> 0"
+    - variable: gain.vs_rival_advertising
+      percentiles: [10, 50, 90]
+      threshold: "> 0"
+
+games:
+  gym_ads:
+    players: [me, them]
+    strategies: [no_ads, advertise]
+    symmetric: true
+    payoffs:
+      no_ads:
+        no_ads: "=inputs.members * inputs.fee"
+        advertise: "=(inputs.members - inputs.switchers) * inputs.fee"
+      advertise:
+        no_ads: "=(inputs.members + inputs.switchers) * inputs.fee - inputs.ad_cost"
+        advertise: "=(inputs.members + inputs.both_gain) * inputs.fee - inputs.ad_cost"
