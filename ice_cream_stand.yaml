@@ -1,0 +1,28 @@
+# ice_cream_stand.yaml
+# A 90-day beach ice cream stand. Break-even and the 90% level of cones per day.
+_forge_version: "5.1.0"
+
+inputs:
+  season_days: 90
+  price: 5.50
+  unit_cost: 1.40
+  card_fee: 0.02
+  staff_per_day: 180
+  fixed_costs: 9000
+  cones_planned: 75                                      # cones planned per open day
+  lost_days: {formula: "=MC.Triangular(5, 12, 30)", value: 12}
+  sales_share: {formula: "=MC.Triangular(0.6, 1, 1.2)", value: 1}
+
+season:
+  open_days: {formula: "=inputs.season_days - inputs.lost_days"}
+  margin: {formula: "=inputs.price * (1 - inputs.card_fee) - inputs.unit_cost"}
+  cones_sold: {formula: "=inputs.cones_planned * inputs.sales_share"}
+  profit: {formula: "=season.open_days * (season.cones_sold * season.margin - inputs.staff_per_day) - inputs.fixed_costs"}
+
+monte_carlo:
+  iterations: 10000
+  seed: 42
+  outputs:
+    - variable: season.profit
+      percentiles: [10, 50, 90]
+      threshold: "> 0"
