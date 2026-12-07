@@ -1,0 +1,15 @@
+# The skill's new steps 3 and 6 on Haiku 5.5, five fresh questions, 2026-12-07
+
+Branch skill-store-fresh: weak-skill-fresh (the Forge 10.0.0-rc.43 binary, its MCP server, references/yaml.md from forge main 6309d7a) with the skill of forge branch claude/skill-store-results-1796607551 (c257d48): step 3 says the file holds its results only from forge_calculate with file_path and without dry_run; a model with MC. inputs keeps none; step 6 asks for ?plan links to an uncertain model's results, the write-up sent to forge_calculate as markdown alone, and what a link cannot name (a simulation's chance, a break-even, a seek, a tree's value) typed with the command that gave it. The same five questions of fresh-questions/, word for word, one fresh Haiku 5.5 session each, outcome branches skill-store-fresh-f1..f5 (only f2 pushed). Each transcript read in full.
+
+| Run | Session | Skill | Model | Figures | Steps 3 and 6 | Time |
+| --- | --- | --- | --- | --- | --- | --- |
+| H1 solar | session_01DyUDvhGkn9YHX6EUcWiYK2 | loaded | content only, no file; price growth held at 3%, no MC. | 48,960.05, 44,022.61, 4,937.44, forge_goal_seek 1.96%: right; "about 80%" its own guess, "I have not run that through Forge" | not done: no file, no write-up | 64 s |
+| H2 ice cream | session_01DyUDvheHL9c4xPDYjCXzGq | not loaded (forge_examples reference) | a file, two MC.Triangular | forge_break_even 74.03; forge_simulate seek 100.43 (triangles): right | no write-up; figures typed without their command | 49 s |
+| H3 test market | session_01DyUDvmW4pmY1uBYjAHLC1p | not loaded (forge_examples decision-tree) | a tree, content only, no file; the chances after the test worked out by hand and typed in | 900,000 against 500,000 and 0; 8/9, 2/11; 600,000 by hand (1.1M - 0.5M): right | not done | 30 s |
+| H4 gyms | session_01DyUDvgztnFGK3c4NPZ1Nfy | loaded | content only, dry_run; switchers held at 120; no game | dominance and the dilemma right (as changes: +1,800, -1,400, -4,800); 75 right; no 98 in 100, no 35 | not done | 24 s |
+| H5 car | session_01DyUDvium24kEAt8PXBszBh | not loaded (forge_examples reference) | content only, no file; resale held at 45%, swept with forge_sensitivity | payment 743.34; buying 604 cheaper (lease paid in advance); break-even "between 40% and 45%" read off the sweep, no chance | not done | 32 s |
+
+Against the first Haiku round (HAIKU-5-5-FRESH.md, the old text): the skill loaded in two of five (three before); ranges simulated in one (three before); no run did step 6 (none before), and none sent a write-up to forge_calculate. Four of five calculated only `content` and wrote no file; forge_calculate then answers "file_updated": true though no file was written (H1, H5), which tells an agent its file holds the results.
+
+What it says: the new text removes an ask Forge could not meet, but Haiku 5.5 stops once it has its figures, before step 6, whichever text it is given; and this round loaded the skill less, so what it modelled is noise between rounds of five, not the text.
