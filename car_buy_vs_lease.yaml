@@ -1,0 +1,42 @@
+# car_buy_vs_lease.yaml
+# Present value (today's money) of buying with a 5-year loan and selling
+# after 5 years, versus leasing for 5 years. Money not spent earns 4% a year.
+# Payments are assumed to fall at the end of each month for both options.
+_forge_version: "5.1.0"
+
+inputs:
+  price: 38000
+  loan_rate: 0.0649
+  loan_months: 60
+  resale_share: {formula: "=MC.Triangular(0.35, 0.45, 0.55)", value: 0.45}
+  lease_payment: 449
+  lease_down: 2500
+  lease_months: 60
+  money_rate: 0.04
+
+buy:
+  loan_payment: {formula: "=PMT(inputs.loan_rate / 12, inputs.loan_months, -inputs.price)"}
+  monthly_discount: {formula: "=(1 + inputs.money_rate)^(1 / 12) - 1"}
+  pv_loan_payments: {formula: "=PV(buy.monthly_discount, inputs.loan_months, -buy.loan_payment)"}
+  resale: {formula: "=inputs.price * inputs.resale_share"}
+  pv_resale: {formula: "=buy.resale / (1 + buy.monthly_discount)^inputs.loan_months"}
+  pv_cost: {formula: "=buy.pv_loan_payments - buy.pv_resale"}
+
+lease:
+  pv_payments: {formula: "=PV(buy.monthly_discount, inputs.lease_months, -inputs.lease_payment)"}
+  pv_cost: {formula: "=inputs.lease_down + lease.pv_payments"}
+
+comparison:
+  lease_minus_buy: {formula: "=lease.pv_cost - buy.pv_cost"}
+
+monte_carlo:
+  iterations: 10000
+  seed: 42
+  outputs:
+    - variable: comparison.lease_minus_buy
+      percentiles: [10, 50, 90]
+      threshold: "> 0"
+    - variable: buy.pv_cost
+      percentiles: [10, 50, 90]
+    - variable: lease.pv_cost
+      percentiles: [10, 50, 90]
