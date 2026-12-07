@@ -1,0 +1,75 @@
+_forge_version: "5.1.0"
+
+# Amounts in dollars. 50% prior of success; test: P(says yes | success)=0.8, P(says no | fail)=0.9.
+# P(yes) = 0.5*0.8 + 0.5*0.1 = 0.45 ; P(success | yes) = 0.4/0.45 ; P(success | no) = 0.1/0.55
+
+decision_tree:
+  name: Launch, test market, or drop
+  root:
+    type: decision
+    name: First move
+    branches:
+      launch_now:
+        next: launch_prior
+      drop:
+        value: 0
+      test_first:
+        cost: 200000
+        next: test_result
+  nodes:
+    launch_prior:
+      type: chance
+      name: Launch outcome with no test
+      branches:
+        success:
+          probability: 0.5
+          value: 3000000
+        fail:
+          probability: 0.5
+          value: -2000000
+    test_result:
+      type: chance
+      name: Test market reading
+      branches:
+        says_success:
+          probability: 0.45
+          next: after_yes
+        says_fail:
+          probability: 0.55
+          next: after_no
+    after_yes:
+      type: decision
+      name: Launch after a positive test?
+      branches:
+        launch:
+          next: launch_yes
+        drop:
+          value: 0
+    after_no:
+      type: decision
+      name: Launch after a negative test?
+      branches:
+        launch:
+          next: launch_no
+        drop:
+          value: 0
+    launch_yes:
+      type: chance
+      name: Outcome after positive test
+      branches:
+        success:
+          probability: 0.8888888889
+          value: 3000000
+        fail:
+          probability: 0.1111111111
+          value: -2000000
+    launch_no:
+      type: chance
+      name: Outcome after negative test
+      branches:
+        success:
+          probability: 0.1818181818
+          value: 3000000
+        fail:
+          probability: 0.8181818182
+          value: -2000000
