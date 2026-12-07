@@ -1,0 +1,87 @@
+# Launch, test first, or drop the product?
+# Payoffs are net outcomes in dollars. Launch success: +3,000,000. Launch failure: -2,000,000.
+# Test cost: 200,000. Dropping costs nothing more.
+# Test accuracy: P(positive | success) = 0.8, P(negative | failure) = 0.9.
+# Posteriors come from Bayes' rule with prior P(success) = 0.5:
+#   P(positive) = 0.5*0.8 + 0.5*0.1 = 0.45   P(success | positive) = 0.40 / 0.45 = 0.8889
+#   P(negative) = 0.5*0.2 + 0.5*0.9 = 0.55   P(success | negative) = 0.10 / 0.55 = 0.0909
+
+_forge_version: "5.1.0"
+
+decision_tree:
+  name: "Launch, test, or drop"
+
+  root:
+    type: decision
+    name: "What now?"
+    branches:
+      launch_now:
+        next: launch_now_outcome
+      test_first:
+        cost: 200000
+        next: test_result
+      drop:
+        value: 0
+
+  nodes:
+    launch_now_outcome:
+      type: chance
+      name: "National launch outcome (no test)"
+      branches:
+        success:
+          probability: 0.5
+          value: 3000000
+        failure:
+          probability: 0.5
+          value: -2000000
+
+    test_result:
+      type: chance
+      name: "Test market result"
+      branches:
+        positive:
+          probability: 0.45
+          next: after_positive
+        negative:
+          probability: 0.55
+          next: after_negative
+
+    after_positive:
+      type: decision
+      name: "Test was positive: launch or drop?"
+      branches:
+        launch:
+          next: positive_outcome
+        drop:
+          value: 0
+
+    positive_outcome:
+      type: chance
+      name: "Outcome after positive test"
+      branches:
+        success:
+          probability: 0.8888888889
+          value: 3000000
+        failure:
+          probability: 0.1111111111
+          value: -2000000
+
+    after_negative:
+      type: decision
+      name: "Test was negative: launch or drop?"
+      branches:
+        launch:
+          next: negative_outcome
+        drop:
+          value: 0
+
+    negative_outcome:
+      type: chance
+      name: "Outcome after negative test"
+      branches:
+        success:
+          probability: 0.0909090909
+          value: 3000000
+        failure:
+          probability: 0.9090909091
+          value: -2000000
