@@ -1,0 +1,46 @@
+# solar_vs_fund.yaml
+# Solar panels vs investing the net cost in a 5% fund, over 25 years.
+# Assumptions:
+#  - Net upfront cost = panel cost - grant, paid today.
+#  - Year-1 bill saving is 800; savings are paid at the end of each year.
+#  - Output falls 0.5% a year (saving scales by (1 - 0.005)^(t-1)).
+#  - Power price rises by one rate for the whole 25 years, uncertain
+#    between 0% and 6%, most likely 3% (triangular).
+#  - Solar case: the bill savings are kept as cash with no return.
+#  - Fund case: the net cost stays invested at 5%, and each year's
+#    saving is invested at 5% too.
+#  - Panels produce for 25 years with no residual value.
+
+_forge_version: "5.1.0"
+
+inputs:
+  panel_cost: 18000
+  grant: 5000
+  first_year_saving: 800
+  degradation: 0.005
+  price_growth: {formula: "=MC.Triangular(0, 0.03, 0.06)", value: 0.03}
+  fund_return: 0.05
+
+years:
+  year_no: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]
+  saving: "=inputs.first_year_saving * (1 - inputs.degradation)^(year_no - 1) * (1 + inputs.price_growth)^(year_no - 1)"
+  fund_growth: "=(1 + inputs.fund_return)^(25 - year_no)"
+  saving_in_fund: "=saving * fund_growth"
+
+results:
+  upfront_cash: {formula: "=inputs.panel_cost - inputs.grant"}
+  solar_terminal: {formula: "=SUM(years.saving)"}
+  fund_terminal: {formula: "=results.upfront_cash * (1 + inputs.fund_return)^25 + SUM(years.saving_in_fund)"}
+  fund_advantage: {formula: "=results.fund_terminal - results.solar_terminal"}
+
+monte_carlo:
+  iterations: 10000
+  seed: 42
+  outputs:
+    - variable: results.fund_advantage
+      percentiles: [10, 50, 90]
+      threshold: "> 0"
+    - variable: results.solar_terminal
+      percentiles: [10, 50, 90]
+    - variable: results.fund_terminal
+      percentiles: [10, 50, 90]
