@@ -1,0 +1,45 @@
+# solar_vs_fund.yaml
+# Solar panels vs keeping the money in a fund, over 25 years (nominal, end of year 25).
+_forge_version: "5.1.0"
+
+inputs:
+  panel_cost: 18000
+  grant: 5000
+  bill_saving_y1: 800          # bill saving in year 1, at year-1 prices
+  degradation: 0.005           # panel output lost per year
+  price_growth: {formula: "=MC.PERT(0, 0.03, 0.06)", value: 0.03}   # power price rise per year: 0% to 6%, most likely 3%
+  fund_rate: 0.05              # fund return per year
+  term: 25                     # years; panels last 25 years, no residual value assumed
+
+flows:
+  n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]
+  savings: "=inputs.bill_saving_y1 * (1 - inputs.degradation)^(n - 1) * (1 + inputs.price_growth)^(n - 1)"
+  grown: "=savings * (1 + inputs.fund_rate)^(inputs.term - n)"
+
+result:
+  net_cost: {formula: "=inputs.panel_cost - inputs.grant"}
+  # Option A, panels: the 13,000 is spent; the bill savings are kept as cash, not invested
+  panels_savings_idle: {formula: "=SUM(flows.savings)"}
+  # Option A, panels: the same bill savings, if they too are invested at the fund rate
+  panels_savings_invested: {formula: "=SUM(flows.grown)"}
+  # Option B, fund: the 13,000 invested, no savings to deposit (you pay the full bill)
+  fund_only: {formula: "=result.net_cost * (1 + inputs.fund_rate)^inputs.term"}
+  # Option B, fund, as you described it: the 13,000 plus each year's savings deposited
+  fund_with_deposits: {formula: "=result.fund_only + result.panels_savings_invested"}
+  # Lead of the fund over the panels on your description (savings idle for panels, deposited for fund)
+  literal_fund_lead: {formula: "=result.fund_with_deposits - result.panels_savings_idle"}
+  # Lead of the panels over the fund on a like-for-like basis (both have their real cash flows)
+  panels_lead_like_for_like: {formula: "=result.panels_savings_invested - result.fund_only"}
+
+monte_carlo:
+  iterations: 10000
+  seed: 42
+  outputs:
+    - variable: result.panels_lead_like_for_like
+      percentiles: [10, 50, 90]
+      threshold: "> 0"
+    - variable: result.literal_fund_lead
+      percentiles: [10, 50, 90]
+      threshold: "> 0"
+    - variable: result.panels_savings_invested
+      percentiles: [10, 50, 90]
