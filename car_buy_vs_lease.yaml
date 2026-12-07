@@ -1,0 +1,41 @@
+# Buy with a 5-year loan and sell, or lease for 5 years and hand back.
+# Both costs are in today's money: payments discounted at the monthly
+# equivalent of the 4% a year the spare money would earn.
+# Positive compare.buy_saves = buying costs less in today's money.
+
+_forge_version: "5.1.0"
+
+inputs:
+  price: 38000
+  months: 60
+  loan_rate: 0.0649
+  invest_rate: 0.04
+  resale_share: {formula: "=MC.Triangular(0.35, 0.45, 0.55)", value: 0.45}
+  lease_monthly: 449
+  lease_down: 2500
+
+rates:
+  loan_monthly: {formula: "=inputs.loan_rate / 12"}
+  discount_monthly: {formula: "=(1 + inputs.invest_rate)^(1/12) - 1"}
+
+buy:
+  payment: {formula: "=PMT(rates.loan_monthly, inputs.months, -inputs.price)"}
+  resale: {formula: "=inputs.resale_share * inputs.price"}
+  pv_payments: {formula: "=PV(rates.discount_monthly, inputs.months, -buy.payment)"}
+  pv_resale: {formula: "=buy.resale / (1 + rates.discount_monthly)^inputs.months"}
+  pv_net_cost: {formula: "=buy.pv_payments - buy.pv_resale"}
+
+lease:
+  pv_payments: {formula: "=PV(rates.discount_monthly, inputs.months, -inputs.lease_monthly)"}
+  pv_net_cost: {formula: "=inputs.lease_down + lease.pv_payments"}
+
+compare:
+  buy_saves: {formula: "=lease.pv_net_cost - buy.pv_net_cost"}
+
+monte_carlo:
+  iterations: 10000
+  seed: 42
+  outputs:
+    - variable: compare.buy_saves
+      percentiles: [10, 50, 90]
+      threshold: "> 0"
