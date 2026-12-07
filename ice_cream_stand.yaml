@@ -1,0 +1,30 @@
+# Beach ice cream stand: one 90-day summer season
+_forge_version: "5.1.0"
+
+inputs:
+  planned_cones_per_day: 100          # the figure we vary (cones/day planned on an open day)
+  price: 5.50
+  cost_per_cone: 1.40
+  card_fee_rate: 0.02
+  staff_cost_per_open_day: 180
+  fixed_costs: 9000                   # permit, freezer, stand
+  season_days: 90
+  # Days lost to bad weather: 5 to 30, most likely 12
+  days_lost: {formula: "=MC.Triangular(5, 12, 30)", value: 12}
+  # Open-day sales as a share of plan: 60% to 120%, most likely 100%
+  sales_factor: {formula: "=MC.Triangular(0.6, 1, 1.2)", value: 1}
+
+season:
+  open_days: {formula: "=inputs.season_days - inputs.days_lost"}
+  margin_per_cone: {formula: "=inputs.price * (1 - inputs.card_fee_rate) - inputs.cost_per_cone"}
+  cones_sold_per_day: {formula: "=inputs.planned_cones_per_day * inputs.sales_factor"}
+  daily_profit: {formula: "=season.cones_sold_per_day * season.margin_per_cone - inputs.staff_cost_per_open_day"}
+  profit: {formula: "=season.open_days * season.daily_profit - inputs.fixed_costs"}
+
+monte_carlo:
+  iterations: 20000
+  seed: 42
+  outputs:
+    - variable: season.profit
+      percentiles: [10, 50, 90]
+      threshold: "> 0"
