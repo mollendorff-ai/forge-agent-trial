@@ -1,0 +1,37 @@
+_forge_version: "5.2.0"
+
+inputs:
+  cost: 18000
+  grant: 5000
+  first_year_saving: 800
+  degradation: 0.005
+  fund_return: 0.05
+  # power price growth per year: 0% to 6%, most likely 3%
+  price_growth: {formula: "=MC.PERT(0, 0.03, 0.06)", value: 0.03}
+
+years:
+  year: {start: 2027, count: 25, unit: year}
+  n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]
+  # savings arrive at the end of each year; year 1 saves 800
+  saving: "=inputs.first_year_saving * ((1 - inputs.degradation) * (1 + inputs.price_growth)) ^ (n - 1)"
+  # panels route: each year's saving goes into the fund
+  panel_fund: "=PREV(panel_fund, 0) * (1 + inputs.fund_return) + saving"
+  # fund-only route: the 13,000 grows alone
+  fund_only: "=(inputs.cost - inputs.grant) * (1 + inputs.fund_return) ^ n"
+
+result:
+  net_outlay: {formula: "=inputs.cost - inputs.grant"}
+  panels_after_25: {formula: "=INDEX(years.panel_fund, 25)"}
+  fund_after_25: {formula: "=INDEX(years.fund_only, 25)"}
+  panels_better_by: {formula: "=result.panels_after_25 - result.fund_after_25"}
+  total_savings_25: {formula: "=SUM(years.saving)"}
+
+monte_carlo:
+  iterations: 10000
+  seed: 42
+  outputs:
+    - variable: result.panels_better_by
+      percentiles: [5, 10, 50, 90, 95]
+      threshold: "> 0"
+    - variable: result.panels_after_25
+      percentiles: [10, 50, 90]
