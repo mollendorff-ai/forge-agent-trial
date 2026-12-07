@@ -9,7 +9,16 @@ The rules every model keeps (step 2 of the skill):
 - In a table every column has the same length, and a column formula is a bare `"=..."` calculated row by row.
 - Write full names, `group.name`. A scalar reduces a column by naming its table: `=SUM(months.cash)`.
 
-With the MCP tools, each command below is the tool of the same name (`forge decision-tree` is `forge_decision_tree`) with `file_path`, or `content` holding the YAML. `forge_schema` gives a format's JSON Schema, and `forge_functions` the 204 functions.
+With the MCP tools, each command below is the tool of the same name (`forge decision-tree` is `forge_decision_tree`) with `file_path`, or `content` holding the YAML. Before a first model, `forge schema --summary` (`forge_schema` with `summary: true`) gives a format's sections and keys in about 2 KB; without it, the full JSON Schema. `forge_functions` gives the 204 functions.
+
+## Every part of the question
+
+Find each of these in the question before you choose a row of the table below. A question often has two of them, and each one left out gives a wrong answer, not a shorter one:
+
+- **An input given as a range or as chances** ("between 10% and 50%, most likely 28%", "worth nothing 60% of the time"): an `MC.` distribution and `forge simulate`. Never its likely value held fixed, nor a run at its low, its likely and its high value. Answer with the plan and how often it comes out well ("in 66 futures of 100").
+- **A rival who answers your move** (match a price cut, or start a price war): `forge game` too, with both sides' payoffs. A model of your side alone assumes the rival does nothing.
+- **A choice, then chance, then another choice** (refuse, perhaps a better offer, then trial): `forge decision-tree`, and `--vary node.branch` for the chance at which the choice changes, rather than scalars and `MAX`.
+- **How many to break even, with uncertain inputs**: `forge break-even` at the plan, then `forge simulate --seek` for the level that comes out well nine times in ten.
 
 ## Which model for which question
 
@@ -139,11 +148,11 @@ $ forge simulate risk.yaml
          P(year.profit > 0) = 74.40%
 ```
 
-The distributions: `MC.Normal(mean, sd)`, `MC.Triangular(min, mode, max)`, `MC.Uniform(min, max)`, `MC.PERT(min, mode, max)`, `MC.Lognormal(mean, sd)` and `MC.Discrete` (`forge functions`). Report the plan and the mean both: they differ. `forge calculate` refuses such a model; `forge calculate --plan` calculates it at its plan.
+The distributions: `MC.Normal(mean, sd)`, `MC.Triangular(min, mode, max)`, `MC.Uniform(min, max)`, `MC.PERT(min, mode, max)`, `MC.Lognormal(mean, sd)` and `MC.Discrete({0, 50, 300}, {0.6, 0.3, 0.1})`, the values and then their chances, each list in braces as an Excel array is, not in square brackets (`forge functions` has the rest). Report the plan and the mean both: they differ. `forge calculate` refuses such a model; `forge calculate --plan` calculates it at its plan.
 
 ## Choices made in turn
 
-A `decision_tree:` (format 5.1.0) has a `root` and `nodes`, each a `decision` or a `chance`. A branch ends in a `value:` or goes on with `next:`; a `cost:` is paid on the way. The branches of a chance node have probabilities that add up to 1.
+A `decision_tree:` (format 5.1.0) has a `root` and `nodes`, each a `decision` or a `chance`. A branch ends in a `value:` or goes on with `next:`; a `cost:` is paid on the way. The branches of a chance node have probabilities that add up to 1. Every choice the question offers is a `decision` node, the later ones too: a later offer that may be refused is not a `value:`.
 
 ```yaml
 # offer.yaml
@@ -159,8 +168,26 @@ decision_tree:
         value: 40000
       refuse:
         cost: 10000
-        next: verdict
+        next: their_move
   nodes:
+    their_move:
+      type: chance
+      name: What they do next
+      branches:
+        offer_more:
+          probability: 0.4
+          next: second_offer
+        go_to_trial:
+          probability: 0.6
+          next: verdict
+    second_offer:
+      type: decision
+      name: Their offer of 45,000
+      branches:
+        accept:
+          value: 45000
+        refuse:
+          next: verdict
     verdict:
       type: chance
       name: The trial
@@ -175,12 +202,17 @@ decision_tree:
 
 ```text
 $ forge decision-tree offer.yaml --vary verdict.win
+      At "root": choose "accept"
          accept $40,000.00  ← chosen
          refuse $38,000.00
+      At "second_offer": choose "refuse"
+         refuse $48,000.00  ← chosen
+         accept $45,000.00
+      At "second_offer": choose "accept" up to 56.25%, "refuse" above
       At "root": choose "accept" up to 62.50%, "refuse" above
 ```
 
-Forge rolls each choice back at every node. For the chance at which a choice changes, use `--vary node.branch` on the tree, not a copy of the tree in scalars.
+Forge rolls each choice back at every node: above 56.25% the later offer is refused too, so refusing the first pays above 62.50%, where a tree that always takes the later offer says 66.67%. For the chance at which a choice changes, use `--vary node.branch` on the tree, not a copy of the tree in scalars.
 
 ## Which option
 
