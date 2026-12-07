@@ -1,0 +1,26 @@
+_forge_version: "5.1.0"
+
+# Launch decision: national launch now, test market first, or drop.
+# Money in dollars. Success pays +3M, failure costs -2M, drop costs nothing.
+
+p_success: 0.5
+win: 3000000
+loss: 2000000
+test_cost: 200000
+p_test_pos_if_success: 0.8
+p_test_neg_if_fail: 0.9
+
+p_test_pos: {formula: "=p_success*p_test_pos_if_success + (1-p_success)*(1-p_test_neg_if_fail)"}
+post_success_if_pos: {formula: "=p_success*p_test_pos_if_success/p_test_pos"}
+post_success_if_neg: {formula: "=p_success*(1-p_test_pos_if_success)/(1-p_test_pos)"}
+
+ev_launch_now: {formula: "=p_success*win - (1-p_success)*loss"}
+ev_launch_after_pos: {formula: "=post_success_if_pos*win - (1-post_success_if_pos)*loss"}
+ev_launch_after_neg: {formula: "=post_success_if_neg*win - (1-post_success_if_neg)*loss"}
+ev_after_pos: {formula: "=MAX(ev_launch_after_pos, 0)"}
+ev_after_neg: {formula: "=MAX(ev_launch_after_neg, 0)"}
+ev_test_gross: {formula: "=p_test_pos*ev_after_pos + (1-p_test_pos)*ev_after_neg"}
+ev_test_net: {formula: "=ev_test_gross - test_cost"}
+ev_perfect_info: {formula: "=p_success*win"}
+value_perfect_info: {formula: "=ev_perfect_info - MAX(ev_launch_now, 0)"}
+value_test_vs_launch: {formula: "=ev_test_net - ev_launch_now"}
