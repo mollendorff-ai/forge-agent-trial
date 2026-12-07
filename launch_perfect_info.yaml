@@ -1,0 +1,35 @@
+# launch_perfect_info.yaml
+# Value of knowing for certain whether the product will succeed,
+# before deciding. Upper bound on what any test can be worth.
+
+_forge_version: "5.1.0"
+
+decision_tree:
+  name: Perfect information
+  root:
+    type: chance
+    name: Will it succeed
+    branches:
+      succeeds:
+        probability: 0.5
+        next: if_success
+      fails:
+        probability: 0.5
+        next: if_failure
+  nodes:
+    if_success:
+      type: decision
+      name: If it will succeed
+      branches:
+        launch:
+          value: 3000000
+        drop:
+          value: 0
+    if_failure:
+      type: decision
+      name: If it will fail
+      branches:
+        launch:
+          value: -2000000
+        drop:
+          value: 0

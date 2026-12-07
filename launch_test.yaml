@@ -1,0 +1,81 @@
+# launch_test.yaml
+# Launch nationally, run a test market first, or drop the product.
+# Money in dollars. Prior: 50% chance the product succeeds.
+# Test: says "success" 80% of the time when it would succeed,
+# and "failure" 90% of the time when it would fail.
+# Posteriors (Bayes): P(positive) = 0.5*0.8 + 0.5*0.1 = 0.45
+#   P(success | positive) = 0.4 / 0.45 = 8/9
+#   P(success | negative) = 0.1 / 0.55 = 2/11
+
+_forge_version: "5.1.0"
+
+decision_tree:
+  name: Launch, test or drop
+  root:
+    type: decision
+    name: What to do now
+    branches:
+      launch:
+        next: launch_now
+      test:
+        cost: 200000
+        next: test_result
+      drop:
+        value: 0
+  nodes:
+    launch_now:
+      type: chance
+      name: Launch outcome without a test
+      branches:
+        succeeds:
+          probability: 0.5
+          value: 3000000
+        fails:
+          probability: 0.5
+          value: -2000000
+    test_result:
+      type: chance
+      name: Test market result
+      branches:
+        positive:
+          probability: 0.45
+          next: after_positive
+        negative:
+          probability: 0.55
+          next: after_negative
+    after_positive:
+      type: decision
+      name: After a positive test
+      branches:
+        launch:
+          next: launch_after_positive
+        drop:
+          value: 0
+    launch_after_positive:
+      type: chance
+      name: Outcome after positive test
+      branches:
+        succeeds:
+          probability: 0.8888888889
+          value: 3000000
+        fails:
+          probability: 0.1111111111
+          value: -2000000
+    after_negative:
+      type: decision
+      name: After a negative test
+      branches:
+        launch:
+          next: launch_after_negative
+        drop:
+          value: 0
+    launch_after_negative:
+      type: chance
+      name: Outcome after negative test
+      branches:
+        succeeds:
+          probability: 0.1818181818
+          value: 3000000
+        fails:
+          probability: 0.8181818182
+          value: -2000000
