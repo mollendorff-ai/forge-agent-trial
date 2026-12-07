@@ -1,0 +1,43 @@
+# Buy (5-year loan) or lease (5 years)? Compared in today's money.
+# Assumptions: no taxes, insurance, fees, mileage or wear charges; lease
+# payments at the end of each month like the loan (lease_in_advance: 1 for start of month).
+_forge_version: "5.1.0"
+
+inputs:
+  price: 38000
+  loan_apr: 0.0649          # nominal annual rate, paid monthly
+  term_months: 60
+  lease_payment: 449
+  lease_down: 2500
+  lease_in_advance: 0
+  discount_rate: 0.04       # what money not spent earns, per year (effective)
+  resale_pct: {formula: "=MC.PERT(0.35, 0.45, 0.55)", value: 0.45}
+
+calc:
+  monthly_discount: {formula: "=(1 + inputs.discount_rate)^(1/12) - 1"}
+  loan_payment: {formula: "=-PMT(inputs.loan_apr/12, inputs.term_months, inputs.price)"}
+  annuity_factor: {formula: "=(1 - (1 + calc.monthly_discount)^(-inputs.term_months)) / calc.monthly_discount"}
+  resale_value: {formula: "=inputs.price * inputs.resale_pct"}
+
+buy:
+  pv_payments: {formula: "=calc.loan_payment * calc.annuity_factor"}
+  pv_resale: {formula: "=calc.resale_value / (1 + inputs.discount_rate)^(inputs.term_months/12)"}
+  net_cost: {formula: "=buy.pv_payments - buy.pv_resale"}
+
+lease:
+  pv_payments: {formula: "=inputs.lease_payment * calc.annuity_factor * (1 + calc.monthly_discount * inputs.lease_in_advance)"}
+  net_cost: {formula: "=inputs.lease_down + lease.pv_payments"}
+
+compare:
+  lease_minus_buy: {formula: "=lease.net_cost - buy.net_cost"}
+
+monte_carlo:
+  iterations: 10000
+  seed: 42
+  outputs:
+    - variable: buy.net_cost
+      percentiles: [10, 50, 90]
+    - variable: lease.net_cost
+    - variable: compare.lease_minus_buy
+      percentiles: [10, 50, 90]
+      threshold: "> 0"
