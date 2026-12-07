@@ -1,0 +1,29 @@
+# ice_cream_stand.yaml
+# 90-day beach ice cream stand. Profit for the season, per the question.
+_forge_version: "5.1.0"
+
+inputs:
+  season_days: 90
+  price: 5.50                 # per cone
+  unit_cost: 1.40             # per cone
+  card_fee_rate: 0.02         # share of sales
+  staff_per_open_day: 180     # paid only on open days
+  season_fixed_costs: 9000    # permit, freezer, stand
+  cones_planned: 75           # cones planned per open day (the number we solve for)
+  lost_days: {formula: "=MC.Triangular(5, 12, 30)", value: 12}          # bad-weather days lost
+  sales_factor: {formula: "=MC.Triangular(0.6, 1, 1.2)", value: 1}      # share of plan actually sold on an open day
+
+season:
+  open_days: {formula: "=inputs.season_days - inputs.lost_days"}
+  contribution_per_cone: {formula: "=inputs.price * (1 - inputs.card_fee_rate) - inputs.unit_cost"}
+  cones_sold_per_open_day: {formula: "=inputs.cones_planned * inputs.sales_factor"}
+  daily_profit: {formula: "=season.cones_sold_per_open_day * season.contribution_per_cone - inputs.staff_per_open_day"}
+  profit: {formula: "=season.open_days * season.daily_profit - inputs.season_fixed_costs"}
+
+monte_carlo:
+  iterations: 10000
+  seed: 42
+  outputs:
+    - variable: season.profit
+      percentiles: [5, 10, 50, 90]
+      threshold: "> 0"
