@@ -1,0 +1,31 @@
+# gym_ads.yaml
+# Two gyms, 500 members each, 40 a month. Each can run ads for 3,000 a month.
+# Payoffs are monthly profit change against neither gym advertising.
+_forge_version: "5.5.0"
+
+inputs:
+  fee: 40
+  ad_cost: 3000
+  new_from_town: 40
+  switchers: {formula: "=MC.Triangular(60, 120, 180)", value: 120}
+
+gym:
+  both_ads: {formula: "=inputs.new_from_town * inputs.fee - inputs.ad_cost"}
+  ad_alone: {formula: "=inputs.switchers * inputs.fee - inputs.ad_cost"}
+  rival_ad_alone: {formula: "=-inputs.switchers * inputs.fee"}
+
+games:
+  ads:
+    players: [me, them]
+    strategies: [advertise, hold]
+    symmetric: true
+    payoffs:
+      advertise: {advertise: =gym.both_ads, hold: =gym.ad_alone}
+      hold: {advertise: =gym.rival_ad_alone, hold: 0}
+
+monte_carlo:
+  iterations: 10000
+  seed: 7
+  outputs:
+    - variable: gym.ad_alone
+      thresholds: ["> 0"]
