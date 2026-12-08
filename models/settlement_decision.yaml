@@ -1,0 +1,56 @@
+_forge_version: "5.1.0"
+
+# Settlement decision: accept 40,000 now, or refuse and prepare for trial.
+# Values are gross payoffs on each path; costs sit on the decisions that incur them.
+decision_tree:
+  name: "Settlement offer of 40,000"
+
+  root:
+    type: decision
+    name: "Respond to the 40,000 offer"
+    branches:
+      accept:
+        value: 40000
+      refuse:
+        cost: 15000          # lawyer's pre-trial work, spent either way if refusing
+        next: their_move
+
+  nodes:
+    their_move:
+      type: chance
+      name: "Their response after preparation"
+      branches:
+        offer_50k:
+          probability: 0.4
+          next: offer_choice
+        trial:
+          probability: 0.6
+          next: go_to_trial
+
+    offer_choice:
+      type: decision
+      name: "Respond to the 50,000 offer"
+      branches:
+        accept:
+          value: 50000
+        refuse:
+          next: go_to_trial
+
+    go_to_trial:
+      type: decision
+      name: "Go to trial"
+      branches:
+        proceed:
+          cost: 20000        # trial cost
+          next: trial_outcome
+
+    trial_outcome:
+      type: chance
+      name: "Trial result"
+      branches:
+        win:
+          probability: 0.6
+          value: 120000      # full claim
+        lose:
+          probability: 0.4
+          value: -10000      # their costs
