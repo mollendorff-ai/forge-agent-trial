@@ -1,0 +1,91 @@
+# test_market.yaml
+# Launch nationally now, test the market first, or drop the product.
+# Money in dollars. The test's chances after each result come from the
+# bayes section (Bayes' rule), copied into the tree as numbers because a
+# decision tree's chances must be numbers, not formulas.
+_forge_version: "5.1.0"
+
+inputs:
+  p_success: 0.5
+  success_value: 3000000
+  failure_value: -2000000
+  test_cost: 200000
+  test_says_success_if_success: 0.8
+  test_says_failure_if_failure: 0.9
+
+bayes:
+  p_says_success: {formula: "=inputs.p_success * inputs.test_says_success_if_success + (1 - inputs.p_success) * (1 - inputs.test_says_failure_if_failure)", value: 0.45}
+  p_says_failure: {formula: "=1 - bayes.p_says_success", value: 0.55}
+  success_given_says_success: {formula: "=inputs.p_success * inputs.test_says_success_if_success / bayes.p_says_success", value: 0.888888888888889}
+  success_given_says_failure: {formula: "=inputs.p_success * (1 - inputs.test_says_success_if_success) / bayes.p_says_failure", value: 0.181818181818182}
+
+decision_tree:
+  name: Launch, test first, or drop
+  root:
+    type: decision
+    name: What to do now
+    branches:
+      drop:
+        value: 0
+      launch:
+        next: launch_now
+      test:
+        cost: 200000
+        next: test_result
+  nodes:
+    launch_now:
+      type: chance
+      name: Does the product succeed
+      branches:
+        succeeds:
+          probability: 0.5
+          value: 3000000
+        fails:
+          probability: 0.5
+          value: -2000000
+    test_result:
+      type: chance
+      name: What the test says
+      branches:
+        says_success:
+          probability: 0.45
+          next: after_success_result
+        says_failure:
+          probability: 0.55
+          next: after_failure_result
+    after_success_result:
+      type: decision
+      name: After the test says success
+      branches:
+        launch:
+          next: launch_after_success
+        drop:
+          value: 0
+    after_failure_result:
+      type: decision
+      name: After the test says failure
+      branches:
+        launch:
+          next: launch_after_failure
+        drop:
+          value: 0
+    launch_after_success:
+      type: chance
+      name: Success given the test said success
+      branches:
+        succeeds:
+          probability: 0.888888888888889
+          value: 3000000
+        fails:
+          probability: 0.111111111111111
+          value: -2000000
+    launch_after_failure:
+      type: chance
+      name: Success given the test said failure
+      branches:
+        succeeds:
+          probability: 0.181818181818182
+          value: 3000000
+        fails:
+          probability: 0.818181818181818
+          value: -2000000
