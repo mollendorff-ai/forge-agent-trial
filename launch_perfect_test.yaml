@@ -1,0 +1,53 @@
+# launch_perfect_test.yaml: the most any test could be worth (a test never wrong)
+_forge_version: "5.1.0"
+
+decision_tree:
+  name: Launch, perfect test, or drop
+  root:
+    type: decision
+    name: What to do now
+    branches:
+      launch_now:
+        next: market_now
+      drop:
+        value: 0
+      test_first:
+        cost: 0
+        next: test_result
+  nodes:
+    market_now:
+      type: chance
+      name: Market if launched now
+      branches:
+        success:
+          probability: 0.5
+          value: 3000000
+        failure:
+          probability: 0.5
+          value: -2000000
+    test_result:
+      type: chance
+      name: Perfect test result
+      branches:
+        good:
+          probability: 0.5
+          next: after_good
+        bad:
+          probability: 0.5
+          next: after_bad
+    after_good:
+      type: decision
+      name: "Test said good: launch or drop"
+      branches:
+        launch:
+          value: 3000000
+        drop:
+          value: 0
+    after_bad:
+      type: decision
+      name: "Test said bad: launch or drop"
+      branches:
+        launch:
+          value: -2000000
+        drop:
+          value: 0
