@@ -1,0 +1,27 @@
+_forge_version: "5.1.0"
+_includes:
+  - file: costs.yaml
+    as: costs
+
+inputs:
+  price: 55
+  grooms_per_month: {formula: "=MC.Triangular(220, 300, 400)", value: 300}
+  chain_opens: {formula: "=MC.Discrete({0, 1}, {0.75, 0.25})", value: 0}
+  share_lost: 0.2
+  months_after_july: 6
+
+year:
+  grooms: {formula: "=inputs.grooms_per_month * 12 - inputs.chain_opens * inputs.share_lost * inputs.grooms_per_month * inputs.months_after_july"}
+  takings: {formula: "=year.grooms * inputs.price"}
+  fixed_costs: {formula: "=(@costs.costs.rent + @costs.costs.groomer_wages + @costs.costs.insurance + @costs.costs.utilities) * 12"}
+  supplies: {formula: "=year.grooms * @costs.costs.supplies_per_groom"}
+  card_fees: {formula: "=year.takings * @costs.costs.card_fee_rate"}
+  profit: {formula: "=year.takings - year.fixed_costs - year.supplies - year.card_fees"}
+
+monte_carlo:
+  iterations: 10000
+  seed: 42
+  outputs:
+    - variable: year.profit
+      percentiles: [10, 50, 90]
+      threshold: "> 0"

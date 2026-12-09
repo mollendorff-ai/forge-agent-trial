@@ -1,0 +1,10 @@
+# Running costs: the bookkeeper updates ONLY this file (monthly figures unless stated).
+_forge_version: "5.1.0"
+
+costs:
+  rent: 2800              # per month
+  groomer_wages: 9800     # per month, both groomers together
+  insurance: 210          # per month
+  utilities: 450          # electricity and water, per month
+  supplies_per_groom: 8   # shampoo and supplies, per groom
+  card_fee_rate: 0.0175   # share of takings
