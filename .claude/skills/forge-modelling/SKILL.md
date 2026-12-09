@@ -1,6 +1,6 @@
 ---
 name: forge-modelling
-description: Works out questions that need numbers, such as which job offer pays more, settle or go to court, pay down the mortgage or invest, how many sales a day to break even, how likely a plan is to lose money, or whether to match a rival's price cut, and builds budgets, forecasts, prices, unit economics, scenarios and simulations, with Forge (mollendorff-ai/forge). Use it rather than mental arithmetic or a one-off script whenever the answer rests on assumptions, even when the reply must be one line or a JSON object for a program. Forge calculates the figures from a YAML model with Excel-style formulas, and the user keeps a file they can read, change, run again and open in Forge Studio in a browser. Forge also rolls a decision tree back at every choice, finds a break-even, simulates uncertain inputs with the plan beside the mean, and finds a game's equilibria. Use it too when the user names Forge, a Forge YAML model, forge calculate or the forge_* MCP tools.
+description: Works out questions that need numbers, such as which job offer pays more, settle or go to court, pay down the mortgage or invest, how many sales a day to break even, how likely a plan is to lose money, or whether to match a rival's price cut, and builds budgets, forecasts, prices, scenarios and simulations, with Forge (mollendorff-ai/forge). Use it rather than mental arithmetic or a one-off script whenever the answer rests on assumptions, even when the reply must be one line or a JSON object for a program. Read it before the first forge_* tool call, since the tools alone leave out what such answers turn on (the chance across a range, the rival's reply, a choice made after a test), and its steps put them in. The user keeps a YAML model, with Excel-style formulas, to change, run again and open in Forge Studio. It rolls a decision tree back at every choice, finds a break-even, simulates uncertain inputs and finds a game's equilibria. Use it too when the user names Forge, a Forge YAML model or forge calculate.
 license: MIT OR Apache-2.0
 compatibility: Needs a shell that can reach github.com (Linux or macOS) to install the release binary, or the forge_* tools of the forge mcp server. Without either, the YAML can still be written and opened in Forge Studio in a browser.
 metadata:
@@ -10,6 +10,8 @@ metadata:
 # Modelling with Forge
 
 You write the model; Forge does the arithmetic. Never work out a result yourself and type it into the file, and never report a result Forge did not calculate (your own working is a check of it, step 5, not a replacement).
+
+An answer is finished only by step 6, and a figure is not the end: it ends with the model file in full, what `forge validate` said, the result you checked another way, and each figure as a link to its result or with the command that gave it. Without them the user has numbers no one can check or run again.
 
 ## 1. Get Forge
 
@@ -28,7 +30,14 @@ With no shell and no tools, write the YAML all the same, say that you could not 
 
 ## 2. Write the model
 
-Start from `forge examples starter`, which prints a first model with comments. A model has two kinds of group, and each writes a formula its own way:
+First find each of these in the question. Each one left out of the model gives a wrong answer, not a shorter one:
+
+- **An input given as a range or as chances** ("between 20% and 50%, most likely 28%", "worth nothing 60% of the time"): an `MC.` distribution, and `forge simulate`. Never hold it at its likely value. Answer with the plan and how often it comes out well ("in 66 futures of 100").
+- **A rival who answers your move** (match a price cut, or start a price war): a game, and `forge game`. Model both sides, not yours alone. When a payoff rests on a range (how many customers switch), the game takes it at plan (`forge game --plan`); then find where the best reply changes (`forge break-even --plan` on what the move adds) and its chance (`forge simulate`). Never stop at the plan's equilibrium.
+- **A choice, then chance, then another choice** (refuse, perhaps a better offer, then trial): a decision tree, and `forge decision-tree`. The chance at which the choice changes is `--vary node.branch`.
+- **How many to break even, with uncertain inputs**: `forge break-even` at the plan, then `forge simulate --seek` for the level that comes out well most of the time (nine seasons in ten).
+
+If the question has any of them, read [references/yaml.md](references/yaml.md) now, before writing: a short model of each kind, the command that answers it, and the example closest to the question. With the MCP server and not this skill, `forge_examples` with `name: "reference"` serves the same page. Copy that model and change its numbers, rather than guess at the format. Otherwise start from `forge examples starter`, which prints a first model with comments. A model has two kinds of group, and each writes a formula its own way:
 
 ```yaml
 # shop.yaml
@@ -60,7 +69,7 @@ year:
 Run these in order, and fix what each says before the next:
 
 1. `forge calculate shop.yaml --dry-run` prints every result and writes nothing. A mistake fails here, naming the formula ([Gotchas](#gotchas)).
-2. `forge calculate shop.yaml` writes the results into the file, and keeps the file as it was in `shop.yaml.bak`.
+2. `forge calculate shop.yaml` writes the results into the file, and keeps the file as it was in `shop.yaml.bak`. A model without `MC.` inputs holds its results only after this step (one with them keeps none: [Gotchas](#gotchas)): with the MCP tools, `forge_calculate` with `file_path` and without `dry_run`; given `content`, it answers with the text and writes no file.
 3. `forge validate shop.yaml` is the verdict.
 
 ```text
@@ -153,6 +162,10 @@ End your answer with:
 2. The verdict: the last `forge validate` passed (or what it said).
 3. The result you checked another way, and how.
 
+Write each of the model's results in the answer as a link to it, not typed: `[?](shop.yaml#year.profit)`, with `?scenario=name` before the `#` for a scenario, `?plan` for a model with `MC.` inputs (`[?](bagel_simulate.yaml?plan#year.profit)` writes 786.32, the bagel shop's year at plan, which is not its mean), or both (`?scenario=name&plan`). Put the answer in a `.md` file beside the model and run `forge calculate answer.md`: Forge writes every number, in the format you wrote it (`[63,600]` stays without decimals, a `?` gets the result's own), and lists each number it changed, so read those sentences again. `forge validate answer.md` fails when a number is not the model's. With the MCP tools, give `forge_calculate` either the answer's file as `file_path` alone (`answer.md`: it fills the file in) or its text as `markdown` alone (it answers with the `filled` text and writes nothing), never both, and no `plan` (each link says its own).
+
+A link names a model's result, at plan or in a scenario. It cannot name yet what another command works out: a simulation's mean, chance or percentile, a break-even, a `--seek`, a decision tree's value. Type those, each with the command that gave it ("makes money in 34.76% of 5,000 years, `forge simulate bagel_simulate.yaml`"), so that whoever reads the answer can run it again.
+
 ## Gotchas
 
 - **A bare formula in a group of scalars is refused**: `'plan.revenue' is a formula in a group of scalars; write it as revenue: {formula: "=..."}`. A formula in a table is the bare string. Do not swap the two forms.
@@ -160,8 +173,10 @@ End your answer with:
 - **No `_forge_version`** fails with `Missing required field: _forge_version`, and lists the formats.
 - **A table's column is set with a list**, one value for each row (step 4); edit does not add or remove rows.
 - **`forge calculate` rewrites the file.** Use `--dry-run` to look first; the `.bak` holds the file as it was.
-- **A model with `MC.` distributions** (`MC.Normal(100, 10)`) is for `forge simulate`: `forge calculate` and `forge validate` refuse it. `forge calculate --plan` calculates it at its plan.
+- **A model with `MC.` distributions** (`MC.Normal(100, 10)`) is for `forge simulate`: `forge calculate` refuses it, and `forge calculate --plan` calculates it at its plan and writes nothing: such a file keeps no results, as its results are a simulation's. `forge validate` checks it at its plan, each uncertain input at its `value:`, without asking for stored results.
 - **Paths after `install.sh --examples`** are under `forge-examples/` (`forge-examples/bagel/bagel.yaml`), not `examples/`.
+- **A choice between options** (which to do, and what it is worth to know first) is a `decision:` section, model format 5.7.0: `maximize:` or `minimize:` a scalar, and two to twenty `options:` that each set inputs in `scalars:`. `forge simulate` then prints each option's mean, the best, the EVPI and what each uncertain input is worth (`examples/questions/mortgage_or_tfsa_decision.yaml`).
+- **A chance at which a choice changes** (at what chance of winning refusing pays) is `forge decision-tree model.yaml --vary node.branch` on the tree itself, one command: `settlement.yaml --vary verdict.win` gives 65.38%. Do not write the tree again as scalars for `forge goal-seek`; that has given 68%. With the MCP tools it is `forge_decision_tree` with `vary`.
 - **`forge report shop.yaml`** shows a calculated model's scalars side by side; `forge <command> --help` says what each command takes.
 
 ## With the MCP tools
@@ -184,6 +199,7 @@ The server reads and writes files only in the folder it was started with (`forge
 
 Read these only when a step needs them:
 
+- A short model of each kind, the one to copy: [references/yaml.md](references/yaml.md), also at <https://github.com/mollendorff-ai/forge/blob/main/skills/forge-modelling/references/yaml.md>
 - The lessons, from a first model to simulations and games: <https://github.com/mollendorff-ai/forge/tree/main/docs/guide>
 - The model file and every command: <https://github.com/mollendorff-ai/forge/blob/main/docs/FEATURES.md>
 - Every MCP tool and its arguments: <https://github.com/mollendorff-ai/forge/blob/main/docs/MCP.md>
