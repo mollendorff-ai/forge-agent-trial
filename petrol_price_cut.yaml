@@ -1,0 +1,40 @@
+# petrol_price_cut.yaml
+_forge_version: "5.5.0"
+
+market:
+  fills: 1200
+  switchers: 900
+  margin: 25
+  margin_cut: 18.75
+  still_there: 0.8   # chance he is still the owner next month (1 - 1/5)
+
+month:
+  both_hold: {formula: "=market.fills * market.margin", value: 30000}
+  i_cut_alone: {formula: "=(market.fills + market.switchers) * market.margin_cut", value: 39375}
+  he_cut_alone: {formula: "=(market.fills - market.switchers) * market.margin", value: 7500}
+  both_cut: {formula: "=market.fills * market.margin_cut", value: 22500}
+
+# Extra profit over simply holding, counted over the rival's time here.
+# Once he sells, the new owner starts afresh, so what follows is the same for every plan.
+plans:
+  first_month_gain: {formula: "=month.i_cut_alone - month.both_hold", value: 9375}
+  matched_month_loss: {formula: "=month.both_hold - month.both_cut", value: 7500}
+  undercut_month_loss: {formula: "=month.both_hold - month.he_cut_alone", value: 22500}
+  expected_months_here: {formula: "=1 / (1 - market.still_there)", value: 5}
+  # cut and stay cut: he matches and stays matched while I do
+  cut_and_stay: {formula: "=plans.first_month_gain - plans.matched_month_loss * market.still_there / (1 - market.still_there)", value: -20625}
+  # cut one month, go back up: he is still cut that month, then follows me up
+  cut_one_month: {formula: "=plans.first_month_gain - plans.undercut_month_loss * market.still_there", value: -8625}
+  # cut two months, then go back up
+  cut_two_months: {formula: "=plans.first_month_gain - plans.matched_month_loss * market.still_there - plans.undercut_month_loss * market.still_there ^ 2", value: -11025}
+  # cut three months, then go back up
+  cut_three_months: {formula: "=plans.first_month_gain - plans.matched_month_loss * (market.still_there + market.still_there ^ 2) - plans.undercut_month_loss * market.still_there ^ 3", value: -12945}
+
+games:
+  one_month:
+    players: [me, him]
+    strategies: [hold, cut]
+    symmetric: true
+    payoffs:
+      hold: {hold: =month.both_hold, cut: =month.he_cut_alone}
+      cut: {hold: =month.i_cut_alone, cut: =month.both_cut}
