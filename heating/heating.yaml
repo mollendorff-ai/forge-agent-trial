@@ -1,0 +1,43 @@
+# heating.yaml - ten-year cost of heating the house, three options
+_forge_version: "5.7.0"
+
+inputs:
+  heat_kwh_per_year: 12000
+  years: 10
+  gas_price: {formula: "=MC.Uniform(0.05, 0.11)", value: 0.08}
+  elec_price: {formula: "=MC.Uniform(0.20, 0.32)", value: 0.26}
+  cop: {formula: "=MC.Uniform(2.6, 3.8)", value: 3.2}
+  old_efficiency: 0.80
+  old_repairs_per_year: 120
+  new_efficiency: 0.92
+  new_boiler_cost: 2500
+  hp_cost: 9700
+  hp_grant: 7000
+  choice: 0   # 0 keep old, 1 new gas boiler, 2 heat pump
+
+costs:
+  keep: {formula: "=inputs.years * (inputs.heat_kwh_per_year / inputs.old_efficiency * inputs.gas_price + inputs.old_repairs_per_year)"}
+  new_gas: {formula: "=inputs.new_boiler_cost + inputs.years * inputs.heat_kwh_per_year / inputs.new_efficiency * inputs.gas_price"}
+  heat_pump: {formula: "=inputs.hp_cost - inputs.hp_grant + inputs.years * inputs.heat_kwh_per_year / inputs.cop * inputs.elec_price"}
+  chosen: {formula: "=CHOOSE(inputs.choice + 1, costs.keep, costs.new_gas, costs.heat_pump)"}
+
+monte_carlo:
+  iterations: 20000
+  seed: 42
+  outputs:
+    - variable: costs.keep
+      percentiles: [10, 50, 90]
+    - variable: costs.new_gas
+      percentiles: [10, 50, 90]
+    - variable: costs.heat_pump
+      percentiles: [10, 50, 90]
+
+decision:
+  minimize: costs.chosen
+  options:
+    keep_old:
+      scalars: {inputs.choice: 0}
+    new_gas_boiler:
+      scalars: {inputs.choice: 1}
+    heat_pump:
+      scalars: {inputs.choice: 2}
