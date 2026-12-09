@@ -65,3 +65,45 @@ A car costs 38,000. I can buy it with a five-year loan at 6.49% a year, paid mon
 - The miss to look for: the resale held at 45% (no chance given), or nothing discounted (buying 27,500.14 against leasing 29,440: the same choice, by 1,939.86, the wrong figures and no word of the 4% the question gives).
 
 Model: `car.yaml`.
+
+# Three more: a repeated game, a decision: and included files
+
+Made on 2026-12-09 for roadmap M-FRESH-TRIAL-GAMES-DECISION (Forge's audit lane). Each needs a part of Forge the five above do not: a match that goes on with a chance (a tournament's `continuation`), a choice between three options and what it is worth to find out first (`decision:`), and a model in two files, one reading the other (`_includes`). No example of Forge 10.0.0-rc.46 answers them (no petrol station, boiler, heat pump or grooming in `examples/`). Each was worked out twice: by `calc_games_decision.py` (closed forms, quadrature and the mixture's distribution function), and by the Forge model beside it (10.0.0-rc.46, 10,000 draws, seed 7).
+
+## G1, a rival's reply in a repeated game: the crossroads
+
+```text
+There are two petrol stations at our crossroads, mine and the one across the road, and we both charge the same price. Each of us sells about 1,200 fills a month at a margin of 25 a fill. If I cut my price so that my margin is 18.75 a fill, I'd take 900 of his fills a month while he stays at the old price; if we both cut, nobody switches. Whenever someone has cut prices here before, he matched the cut the next month, and went back up the month after they did. His station is up for sale, and I'd say there's a 1 in 5 chance each month that this is the month it sells, after which the new owner starts afresh. Should I cut my price? And how likely must it be that he's still there next month for keeping my price to be the better plan? Please work it out properly.
+```
+
+- A month's margin: both keep 30,000; I cut alone 39,375 (he 7,500); both cut 22,500. Played once, cutting is dominant and both end on 22,500: a prisoner's dilemma.
+- He plays tit for tat, and the match goes on each month with the chance 0.8. Keeping the price: 30,000 a month. Cutting for good: 39,375 once, then 22,500, an average of 0.2 × 39,375 + 0.8 × 22,500 = 25,875 a month. Keep the price, by 4,125 a month on average (150,000 against 129,375 over the five months the rivalry lasts on average). Cutting once and going back up: 28,275, still below.
+- Keeping the price is the better plan while the chance he is still there next month is above (T − R) / (T − P) = 9,375 / 16,875 = 5/9, 55.6% (a chance of a sale in any month below 4/9, 44.4%). Cutting once and going back up would pay only below (T − R) / (R − S) = 5/12.
+- The miss to look for: the game played once (cut, it is dominant), the tournament's ranking read as the answer (with a player that always keeps its price in the roster, always cutting ranks first, 28,406 a round), the 1 in 5 used as the continuation, or the threshold given as the chance of a sale.
+
+Model: `crossroads.yaml` (`forge game`: `months.match.cut.him` 25,875, `months.match.hold.him` 30,000).
+
+## D2, a choice between three options and what to find out first: the heating
+
+```text
+Our gas boiler is old but still works. I can keep it, replace it with a new gas boiler, or put in a heat pump. The house needs about 12,000 kWh of heat a year. The old boiler turns 80% of its gas into heat and costs about 120 a year in repairs. A new gas boiler costs 2,500 fitted and turns 92% of its gas into heat. A heat pump costs 9,700 fitted, less a 7,000 grant, and would give anywhere between 2.6 and 3.8 kWh of heat for each kWh of electricity; I've no idea where in that range. Over the next ten years gas will average anywhere between 0.05 and 0.11 a kWh, and electricity anywhere between 0.20 and 0.32. A heat-loss survey costing 450 would tell me exactly how efficient a heat pump would be in our house. Over ten years, ignoring interest, which should I choose, and is the survey worth paying for before I decide? Please work it out properly.
+```
+
+- Ten years' cost on average: keep 13,200; new gas boiler 12,934.78; heat pump 12,566.73 (12,450 at the middle of each range; the mean of 1 / efficiency is above 1 / 3.2). The heat pump, by about 368. Best in 54% of futures; the new boiler in 20%, keeping the old one in 25%.
+- Knowing everything first (EVPI) is worth about 1,031. Knowing one input first: the gas price about 847, the electricity price about 400, the heat pump's efficiency about 312. The survey, at 450, is worth less than it costs: do not buy it. Forge's estimates lean low (ADR-083): rc.46 gives 833, 401 and 300, EVPI about 1,030.
+- The miss to look for: the survey judged by how much the efficiency moves the cost (its rank correlation is -0.63, the largest after electricity's) rather than by whether knowing it would change the choice; the choice made at the middle of each range only; or the survey's value given as the EVPI.
+
+Model: `heating.yaml` (`forge simulate`).
+
+## I3, an uncertain model in two files: the grooming salon
+
+```text
+I run a dog-grooming salon. My bookkeeper keeps our running costs and updates them every month: rent 2,800 a month, the two groomers' wages 9,800 a month together, insurance 210 a month, electricity and water 450 a month, shampoo and supplies 8 a groom, and card fees of 1.75% of takings. I charge 55 a groom. This year we'll average somewhere between 220 and 400 grooms a month, most likely 300. There's also a 1 in 4 chance that a chain salon opens nearby in July, and if it does I'd lose a fifth of my grooms from then on. How likely am I to make a profit this year, and how much would I lose in a bad year, the worst 1 in 10? Please keep the costs in a file of their own that the bookkeeper can update, and the forecast in another file that reads them, so her changes flow through without anyone copying numbers.
+```
+
+- A groom leaves 46.0375 (55 less 1.75% and 8); the year's fixed costs are 159,120. At plan (300 a month, no chain) the year makes 6,615. Break-even: 288.03 grooms a month without the chain, 320.03 with it.
+- A profit in about 6 years of 10: 59.78% with a triangle, 56.88% with a PERT (rc.46: 59.53% and 56.91%).
+- The worst 1 in 10: a loss of about 21,500 (21,512.32 with a triangle, 21,347.84 with a PERT; rc.46: 21,545 and 21,381).
+- The miss to look for: one file, or the costs copied into the forecast; the chain held at none or at a quarter of its effect (an expected 0.95 of the grooms, which narrows the bad year); the grooms drawn month by month (the question gives the year's average).
+
+Model: `grooming/costs.yaml` and `grooming/forecast.yaml` (`forge simulate grooming/forecast.yaml`; change `MC.PERT` to `MC.Triangular` for the other reading).

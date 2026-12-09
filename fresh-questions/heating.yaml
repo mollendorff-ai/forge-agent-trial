@@ -1,0 +1,29 @@
+_forge_version: "5.7.0"
+house:
+  heat_kwh: 12000
+  years: 10
+  choice: 3              # 1 keep, 2 new gas boiler, 3 heat pump
+prices:
+  gas: {value: 0.08, formula: "=MC.Uniform(0.05, 0.11)"}
+  electricity: {value: 0.26, formula: "=MC.Uniform(0.20, 0.32)"}
+pump:
+  cop: {value: 3.2, formula: "=MC.Uniform(2.6, 3.8)"}
+cost:
+  keep: {formula: "=house.years * (house.heat_kwh / 0.80 * prices.gas + 120)"}
+  new_gas: {formula: "=2500 + house.years * house.heat_kwh / 0.92 * prices.gas"}
+  heat_pump: {formula: "=9700 - 7000 + house.years * house.heat_kwh / pump.cop * prices.electricity"}
+  chosen: {formula: "=CHOOSE(house.choice, cost.keep, cost.new_gas, cost.heat_pump)"}
+monte_carlo:
+  enabled: true
+  iterations: 10000
+  sampling: latin_hypercube
+  seed: 7
+  outputs:
+    - variable: cost.chosen
+      percentiles: [10, 50, 90]
+decision:
+  minimize: cost.chosen
+  options:
+    keep: {scalars: {house.choice: 1}}
+    new_gas: {scalars: {house.choice: 2}}
+    heat_pump: {scalars: {house.choice: 3}}

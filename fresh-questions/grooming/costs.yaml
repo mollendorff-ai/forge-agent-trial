@@ -1,0 +1,9 @@
+_forge_version: "5.1.0"
+monthly:
+  rent: 2800
+  wages: 9800
+  insurance: 210
+  utilities: 450
+per_groom:
+  supplies: 8
+  card_fee_rate: 0.0175

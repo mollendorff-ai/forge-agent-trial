@@ -1,0 +1,22 @@
+_forge_version: "5.1.0"
+_includes:
+  - file: costs.yaml
+    as: costs
+sales:
+  price: 55
+  grooms: {value: 300, formula: "=MC.PERT(220, 300, 400)"}
+  chain: {value: 0, formula: "=MC.Discrete({0, 1}, {0.75, 0.25})"}
+year:
+  groom_months: {formula: "=12 - 6 * 0.2 * sales.chain"}
+  margin: {formula: "=sales.price * (1 - @costs.per_groom.card_fee_rate) - @costs.per_groom.supplies"}
+  fixed: {formula: "=12 * (@costs.monthly.rent + @costs.monthly.wages + @costs.monthly.insurance + @costs.monthly.utilities)"}
+  profit: {formula: "=sales.grooms * year.groom_months * year.margin - year.fixed"}
+monte_carlo:
+  enabled: true
+  iterations: 10000
+  sampling: latin_hypercube
+  seed: 7
+  outputs:
+    - variable: year.profit
+      percentiles: [10, 50, 90]
+      threshold: "> 0"

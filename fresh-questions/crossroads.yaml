@@ -1,0 +1,31 @@
+_forge_version: "5.7.0"
+station:
+  fills: 1200
+  margin: 25
+  cut_margin: 18.75
+  switch: 900
+  stay: 0.8          # the chance he is still there next month (1 in 5 it sells)
+month:
+  both_hold: {formula: "=station.fills * station.margin"}
+  cut_alone: {formula: "=(station.fills + station.switch) * station.cut_margin"}
+  hold_alone: {formula: "=(station.fills - station.switch) * station.margin"}
+  both_cut: {formula: "=station.fills * station.cut_margin"}
+answer:
+  threshold: {formula: "=(month.cut_alone - month.both_hold) / (month.cut_alone - month.both_cut)"}
+games:
+  crossroads:
+    players: [me, him]
+    strategies: [hold, cut]
+    symmetric: true
+    payoffs:
+      hold: {hold: =month.both_hold, cut: =month.hold_alone}
+      cut: {hold: =month.cut_alone, cut: =month.both_cut}
+  months:
+    tournament:
+      round: crossroads
+      players:
+        him: tit_for_tat
+        hold: always_cooperate
+        cut: always_defect
+        grim: grim_trigger
+      continuation: =station.stay
