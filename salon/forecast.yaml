@@ -1,0 +1,35 @@
+# Forecast for the year. Reads costs.yaml; do not copy cost numbers here.
+_forge_version: "5.6.0"
+
+_includes:
+  - file: costs.yaml
+    as: c
+
+inputs:
+  price_per_groom: {value: 55, source: "owner"}
+  grooms_per_month: {formula: "=MC.Triangular(220, 300, 400)", value: 300, source: "owner: between 220 and 400, most likely 300"}
+  chain_opens: {formula: "=MC.Discrete({0, 1}, {0.75, 0.25})", value: 0, source: "owner: 1 in 4 chance a chain opens in July"}
+  chain_loss_share: {value: 0.2, source: "owner: lose a fifth of grooms"}
+  months_before_chain: {value: 6, source: "chain opens in July: Jan-Jun unaffected"}
+
+year:
+  fixed_per_month: {formula: "=@c.costs.rent_per_month + @c.costs.wages_per_month + @c.costs.insurance_per_month + @c.costs.utilities_per_month"}
+  groom_months: {formula: "=inputs.grooms_per_month * (inputs.months_before_chain + (12 - inputs.months_before_chain) * (1 - inputs.chain_loss_share * inputs.chain_opens))"}
+  takings: {formula: "=year.groom_months * inputs.price_per_groom"}
+  variable_costs: {formula: "=year.groom_months * @c.costs.supplies_per_groom + year.takings * @c.costs.card_fee_rate"}
+  fixed_costs: {formula: "=year.fixed_per_month * 12"}
+  profit: {formula: "=year.takings - year.variable_costs - year.fixed_costs"}
+
+monte_carlo:
+  iterations: 10000
+  seed: 42
+  outputs:
+    - variable: year.profit
+      percentiles: [10, 50, 90]
+      threshold: "> 0"
+      expected_shortfall: [10]
+
+# Hand-checked at plan (300 grooms, no chain): 3600 grooms x 55 = 198,000 takings;
+# less 3600 x 8 + 1.75% x 198,000 = 32,265; less 13,260 x 12 = 159,120; = 6,615.
+expect:
+  year.profit: 6615

@@ -1,0 +1,10 @@
+# Running costs. The bookkeeper edits ONLY this file (change the numbers under `value:`).
+_forge_version: "5.1.0"
+
+costs:
+  rent_per_month:       {value: 2800, source: "owner, bookkeeper updates monthly", unit: "per month"}
+  wages_per_month:      {value: 9800, source: "two groomers together", unit: "per month"}
+  insurance_per_month:  {value: 210,  source: "owner", unit: "per month"}
+  utilities_per_month:  {value: 450,  source: "electricity and water", unit: "per month"}
+  supplies_per_groom:   {value: 8,    source: "shampoo and supplies", unit: "per groom"}
+  card_fee_rate:        {value: 0.0175, source: "1.75% of takings", unit: "share of takings"}
