@@ -1,0 +1,79 @@
+# launch_test.yaml
+# Units: millions of dollars.
+# Launch now, drop, or run a test market first (test costs 0.2).
+# Prior: 50% the product succeeds. Success pays +3, failure costs -2.
+# Test: says "success" 80% of the time when it would succeed, and says "failure" 90% of the time when it would fail.
+# Chances after each test result come from Bayes' rule (see the forge-modelling reference).
+
+_forge_version: "5.1.0"
+
+decision_tree:
+  name: Launch, drop, or test first
+  root:
+    type: decision
+    name: What to do now
+    branches:
+      launch_now:
+        next: launch_outcome
+      drop:
+        value: 0
+      test_first:
+        cost: 0.2
+        next: test_result
+  nodes:
+    launch_outcome:
+      type: chance
+      name: Does the product succeed (launch now)
+      branches:
+        success:
+          probability: 0.5
+          value: 3
+        failure:
+          probability: 0.5
+          value: -2
+    test_result:
+      type: chance
+      name: What the test says
+      branches:
+        says_success:
+          probability: 0.45
+          next: after_good
+        says_failure:
+          probability: 0.55
+          next: after_bad
+    after_good:
+      type: decision
+      name: After a success result
+      branches:
+        launch:
+          next: good_outcome
+        drop:
+          value: 0
+    good_outcome:
+      type: chance
+      name: Success chance after a success result
+      branches:
+        success:
+          probability: 0.888888889
+          value: 3
+        failure:
+          probability: 0.111111111
+          value: -2
+    after_bad:
+      type: decision
+      name: After a failure result
+      branches:
+        launch:
+          next: bad_outcome
+        drop:
+          value: 0
+    bad_outcome:
+      type: chance
+      name: Success chance after a failure result
+      branches:
+        success:
+          probability: 0.181818182
+          value: 3
+        failure:
+          probability: 0.818181818
+          value: -2
