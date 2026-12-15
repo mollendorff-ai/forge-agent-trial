@@ -1,0 +1,88 @@
+# Launch, test first, or drop the product?
+# Payoffs in dollars. Launch success +3M, failure -2M, test costs 200K.
+# Test accuracy: says success 80% of the time when it would succeed,
+# says failure 90% of the time when it would fail.
+# Posterior chances from Bayes' rule (prior 50%):
+#   P(+) = 0.5*0.8 + 0.5*0.1 = 0.45
+#   P(success | +) = 0.4 / 0.45 = 0.888889
+#   P(success | -) = 0.1 / 0.55 = 0.181818
+
+_forge_version: "5.1.0"
+
+decision_tree:
+  name: "Launch, test first, or drop"
+
+  root:
+    type: decision
+    name: "Launch, test, or drop?"
+    branches:
+      launch_now:
+        next: market_now
+      test_first:
+        cost: 200000
+        next: test_result
+      drop:
+        value: 0
+
+  nodes:
+    market_now:
+      type: chance
+      name: "Market outcome if launched now"
+      branches:
+        success:
+          probability: 0.5
+          value: 3000000
+        failure:
+          probability: 0.5
+          value: -2000000
+
+    test_result:
+      type: chance
+      name: "Test market result"
+      branches:
+        positive:
+          probability: 0.45
+          next: decide_after_positive
+        negative:
+          probability: 0.55
+          next: decide_after_negative
+
+    decide_after_positive:
+      type: decision
+      name: "After positive test: launch or drop?"
+      branches:
+        launch:
+          next: market_after_positive
+        drop:
+          value: 0
+
+    market_after_positive:
+      type: chance
+      name: "Market outcome after positive test"
+      branches:
+        success:
+          probability: 0.888889
+          value: 3000000
+        failure:
+          probability: 0.111111
+          value: -2000000
+
+    decide_after_negative:
+      type: decision
+      name: "After negative test: launch or drop?"
+      branches:
+        launch:
+          next: market_after_negative
+        drop:
+          value: 0
+
+    market_after_negative:
+      type: chance
+      name: "Market outcome after negative test"
+      branches:
+        success:
+          probability: 0.181818
+          value: 3000000
+        failure:
+          probability: 0.818182
+          value: -2000000
